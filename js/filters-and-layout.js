@@ -490,9 +490,9 @@ function buildFiltersAccordion() {
     filDiv.appendChild(sec);
   };
 
-  if (orgs.length)     addSection(dimLabels.orgs,     orgs,     orgVis,     () => COLORS.slate);
-  if (programs.length) addSection(dimLabels.programs, programs, programVis, () => COLORS.slate, programGroups.length ? programGroups : null);
-  if (projects.length) addSection(dimLabels.projects, projects, projVis,    () => COLORS.slate);
+  if (orgs.length)     addSection(dimLabels.orgs,     orgs,     orgVis,     () => COLORS.darkGray);
+  if (programs.length) addSection(dimLabels.programs, programs, programVis, () => COLORS.darkGray, programGroups.length ? programGroups : null);
+  if (projects.length) addSection(dimLabels.projects, projects, projVis,    () => COLORS.darkGray);
   for (const grp of categoryGroups) {
     addSection(grp.title, grp.items, groupVis, g => groupColor[g], grp.subGroups || null);
   }

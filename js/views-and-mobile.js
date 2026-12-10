@@ -14,19 +14,6 @@ document.getElementById('btn-sidebar-toggle').addEventListener('click', () => {
   sidebarEl.classList.contains('mobile-open') ? closeMobileSidebar() : openMobileSidebar();
 });
 
-// ── File section (Data status / Export) collapse toggle ─────────────────────
-const sfToggle = document.getElementById('sf-toggle');
-const sfBody   = document.getElementById('sf-body');
-const sfArrow  = document.getElementById('sf-arrow');
-// Collapse by default on mobile
-if (window.matchMedia('(hover: none), (max-width: 1024px)').matches) {
-  sfBody.classList.add('collapsed');
-  sfArrow.classList.remove('open');
-}
-sfToggle.addEventListener('click', () => {
-  const collapsed = sfBody.classList.toggle('collapsed');
-  sfArrow.classList.toggle('open', !collapsed);
-});
 sidebarOverlay.addEventListener('click', closeMobileSidebar);
 
 // Mobile toolbar: call the same named functions as the sidebar controls

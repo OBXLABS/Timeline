@@ -57,7 +57,6 @@ let panX      = 0;
 let dragging  = false;
 let dragStartX, dragStartPan, dragStartY, dragStartScrollTop;
 let crosshairG = null, evGRef = null, crosshairSvgH = 0;
-let pastWatermarkG = null, futureWatermarkG = null, logoWatermarkG = null;
 
 // ── Opt: render caches ────────────────────────────────────────────────────
 let _rafPending  = false;              // RAF gate: at most one redraw per animation frame
@@ -65,16 +64,6 @@ let _visEvsDirty = true;               // true → recompute visEvs on next redr
 let _visEvsCache = [];                 // cached result of events.filter(isEventVisible)
 let _tickCacheKey = '';                // last tick config key (level|minTs|maxTs)
 let _tickCache    = null;              // { majDates, minDates }
-let logoGroupBottom = 590; // refined once image loads
-(function () {
-  const img = new Image();
-  img.onload = function () {
-    const renderedH = 600 / (this.naturalWidth / this.naturalHeight);
-    logoGroupBottom = 290 + Math.min(renderedH, 600);
-    updateWatermarkY();
-  };
-  img.src = 'image/AbTeCLogo-Horizontal-Primary.png';
-}());
 
 // ── DOM refs ─────────────────────────────────────────────────────────────
 const wrap     = document.getElementById('tl-wrap');
