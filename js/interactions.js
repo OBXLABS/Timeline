@@ -125,7 +125,7 @@ function updateDrawerNav() {
 
 async function openDrawer(ev) {
   if (activeDrawerId === ev.id) { closeDrawer(); return; }
-  const color = groupColor[ev.group] || '#e5e7eb';
+  const color = groupColor[ev.group] || COLORS.midGray;
   const titleEl = document.getElementById('d-title');
   titleEl.textContent = ev.headline;
   titleEl.style.color = color;

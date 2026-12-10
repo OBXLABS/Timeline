@@ -93,7 +93,7 @@ const mk = (tag, a = {}) => {
   return e;
 };
 const svgTxt = (x, y, s, a = {}) => {
-  const t = mk('text', { x, y, 'font-family': 'system-ui, sans-serif', ...a });
+  const t = mk('text', { x, y, 'font-family': 'Mulish, system-ui, sans-serif', ...a });
   t.textContent = s; return t;
 };
 
@@ -119,7 +119,7 @@ function wrapLabel(text, maxChars, maxLines = 3) {
 function svgWrappedLabel(x, cy, text, maxChars, attrs = {}, lineH = 14) {
   const lines = wrapLabel(text, maxChars);
   const totalH = lines.length * lineH;
-  const t = mk('text', { x, y: cy - totalH / 2 + lineH * 0.8, 'font-family': 'system-ui, sans-serif', ...attrs });
+  const t = mk('text', { x, y: cy - totalH / 2 + lineH * 0.8, 'font-family': 'Mulish, system-ui, sans-serif', ...attrs });
   lines.forEach((line, i) => {
     const ts = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
     ts.setAttribute('x', x);
@@ -192,6 +192,18 @@ function generateTicks(addFn, start, end) {
   return ticks;
 }
 
+// ── Axis tick sizing (shared with the PDF export) ─────────────────────────
+const TICK_W   = 2; // width of each month tick, px
+const TICK_GAP = 2; // minimum empty space between two ticks, px
+// When zoomed out so far that monthly ticks would be closer than TICK_W + TICK_GAP, thin them out:
+// every month → every quarter (Jan/Apr/Jul/Oct) → every half-year (Jan/Jul) → January only.
+// pxPerShortMonth = pixels covered by 28 days (the shortest month), so even February keeps the gap.
+function tickMonthStep(pxPerShortMonth) {
+  const need = TICK_W + TICK_GAP;
+  for (const step of [1, 3, 6]) if (pxPerShortMonth * step >= need) return step;
+  return 12;
+}
+
 // ── Month axis (top or bottom) ────────────────────────────────────────────
 // fromBottom=false → ticks hang down from top edge; fromBottom=true → ticks rise from bottom edge
 function drawMonthAxis(svgEl, W, axisH, fromBottom, cpId) {
@@ -213,6 +225,7 @@ function drawMonthAxis(svgEl, W, axisH, fromBottom, cpId) {
 
   const g = mk('g', { 'clip-path': `url(#${cpId})` });
   let d = new Date(new Date(AXIS_START).getFullYear(), 0, 1);
+  const tickStep = tickMonthStep(scale * 28 * 86400000);
 
   while (d <= end) {
     const x      = tsToX(d.getTime());
@@ -223,33 +236,34 @@ function drawMonthAxis(svgEl, W, axisH, fromBottom, cpId) {
 
     // Tick height: Jan=full, July=medium, Apr/Oct=25% above regular, other=short
     const tickLen = isJan ? 18 : isJuly ? 12 : isQuart ? 8 : 5;
-    const stroke  = isJan ? COLORS.slate : isJuly || isQuart ? COLORS.slate : COLORS.slate;
-    const sw      = 3;
+    const stroke  = COLORS.midGray;
+    const sw      = TICK_W;
+    const drawTick = mo % tickStep === 0; // skipped when zoomed out too far to keep the 2px gap
 
     if (x >= LABEL_W - 1 && x <= W + 1) {
       const onDivider = Math.abs(x - LABEL_W) < 2; // tick would merge with the category | timeline divider; keep its label only
       if (fromBottom) {
         // ticks point upward from y=0
-        if (!onDivider) g.appendChild(mk('line', { x1: x, y1: 0, x2: x, y2: tickLen, stroke, 'stroke-width': sw }));
+        if (!onDivider && drawTick) g.appendChild(mk('line', { x1: x, y1: 0, x2: x, y2: tickLen, stroke, 'stroke-width': sw }));
         if (isJan && d.getFullYear() % yearStep === 0) {
           g.appendChild(svgTxt(x + 3, tickLen + 11, String(d.getFullYear()), {
-            fill: COLORS.slate, 'font-size': 11, 'font-weight': '600'
+            fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '600'
           }));
         } else if (monthFmt) {
           g.appendChild(svgTxt(x + 3, tickLen + 11, d.toLocaleString('en-US', { month: monthFmt }), {
-            fill: COLORS.slate, 'font-size': 10, 'font-weight': '500'
+            fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '500'
           }));
         }
       } else {
         // ticks point downward from y=axisH
-        if (!onDivider) g.appendChild(mk('line', { x1: x, y1: axisH - tickLen, x2: x, y2: axisH, stroke, 'stroke-width': sw }));
+        if (!onDivider && drawTick) g.appendChild(mk('line', { x1: x, y1: axisH - tickLen, x2: x, y2: axisH, stroke, 'stroke-width': sw }));
         if (isJan && d.getFullYear() % yearStep === 0) {
           g.appendChild(svgTxt(x + 3, axisH - tickLen - 4, String(d.getFullYear()), {
-            fill: COLORS.slate, 'font-size': 11, 'font-weight': '600'
+            fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '600'
           }));
         } else if (monthFmt) {
           g.appendChild(svgTxt(x + 3, axisH - tickLen - 4, d.toLocaleString('en-US', { month: monthFmt }), {
-            fill: COLORS.slate, 'font-size': 10, 'font-weight': '500'
+            fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '500'
           }));
         }
       }
@@ -284,13 +298,13 @@ function drawEventBar(evG, ev, barTop, color, W, rowEvs) {
       const label  = ev.headline.length > maxCh ? ev.headline.slice(0, maxCh - 1) + '…' : ev.headline;
       const textY  = barTop + BAR_H / 2 + 4;
       const textEl = svgTxt(lx, textY, label, {
-        fill: COLORS.black, 'font-size': 11, 'font-weight': '500'
+        fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '500'
       });
       g.appendChild(textEl);
       const textW = label.length * 7; // O7: heuristic matches truncation estimate (no layout flush)
       g.appendChild(mk('line', {
         x1: lx, y1: textY + 2, x2: lx + textW, y2: textY + 2,
-        stroke: COLORS.black, 'stroke-width': 2, 'stroke-opacity': 0.7,
+        stroke: COLORS.darkGray, 'stroke-width': 2,
         style: 'pointer-events:none'
       }));
     }
@@ -310,7 +324,7 @@ function drawEventBar(evG, ev, barTop, color, W, rowEvs) {
         const label  = ev.headline.length > maxCh ? ev.headline.slice(0, maxCh - 1) + '…' : ev.headline;
         const textY  = barTop + BAR_H / 2 + 4;
         const textEl = svgTxt(lx, textY, label, {
-          fill: COLORS.black, 'font-size': 11, 'font-weight': '500'
+          fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '500'
         });
         g.appendChild(textEl);
         const textW = label.length * 7; // O7: heuristic matches truncation estimate (no layout flush)
@@ -387,12 +401,12 @@ function redraw() {
   hdrSvg.appendChild(mk('rect', { x: 0, y: 0, width: W, height: HDR_H, fill: COLORS.lightGray }));
   hdrSvg.appendChild(mk('rect', { x: 0, y: 0, width: LABEL_W, height: HDR_H, fill: COLORS.lightGray }));
   hdrSvg.appendChild(svgTxt(12, HDR_H / 2 + 4, isThemes ? 'THEME' : 'CATEGORY', {
-    fill: COLORS.slate, 'font-size': 10, 'font-weight': '700', 'letter-spacing': '0.08em'
+    fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '700', 'letter-spacing': '0.08em'
   }));
   drawMonthAxis(hdrSvg, W, HDR_H, false, 'cpHdr');
   // Category | timeline divider: a 0.5px strip right of LABEL_W, i.e. exactly the visible part of the
   // body's 1px divider (whose left half is covered by the row-label backgrounds), so all three line up
-  hdrSvg.appendChild(mk('rect', { x: LABEL_W, y: 0, width: 0.5, height: HDR_H, fill: COLORS.slate }));
+  hdrSvg.appendChild(mk('rect', { x: LABEL_W, y: 0, width: 0.5, height: HDR_H, fill: COLORS.midGray }));
 
   // ── Defs (clip paths) ────────────────────────────────────────────────
   const defs = mk('defs');
@@ -447,50 +461,10 @@ function redraw() {
     const yb = (isThemes ? themeY[r] : groupY[r]) + rowH(r);
     // Drawn as a 0.25px strip just above the boundary: that is exactly the visible part of the label
     // column's 0.5px line (the next row's background covers its lower half), so both look identical
-    gridG.appendChild(mk('rect', { x: LABEL_W, y: yb - 0.25, width: W - LABEL_W, height: 0.25, fill: COLORS.slate }));
+    gridG.appendChild(mk('rect', { x: LABEL_W, y: yb - 0.25, width: W - LABEL_W, height: 0.25, fill: COLORS.midGray }));
   });
   tlSvg.appendChild(gridG);
 
-  // ── Past watermark ────────────────────────────────────────────────────
-  {
-    const wX = tsToX(AXIS_START) - 20;
-    pastWatermarkG = mk('g', { 'clip-path': 'url(#cpE)', opacity: 0.25 });
-    [
-      [wX, 105, 'i ka wā ma mua'],
-      [wX, 215, 'ka wā ma hope'],
-    ].forEach(([x, y, s]) => {
-      pastWatermarkG.appendChild(svgTxt(x, y, s, {
-        fill: COLORS.yellow, 'font-size': 100, 'text-anchor': 'end',
-        'font-family': 'Nunito, system-ui, sans-serif', 'font-weight': 700,
-      }));
-    });
-    tlSvg.appendChild(pastWatermarkG);
-    logoWatermarkG = mk('g', { 'clip-path': 'url(#cpE)', opacity: 0.15 });
-    logoWatermarkG.appendChild(mk('image', {
-      href: 'image/AbTeCLogo-Horizontal-Primary.png',
-      x: wX - 600, y: 290, width: 600, height: 600,
-      preserveAspectRatio: 'xMaxYMin meet',
-    }));
-    tlSvg.appendChild(logoWatermarkG);
-  }
-
-  // ── Future watermark ──────────────────────────────────────────────────
-  {
-    const wX = tsToX(Math.max(maxTs, Date.now())) + 20;
-    futureWatermarkG = mk('g', { 'clip-path': 'url(#cpE)', opacity: 0.25 });
-    [
-      [wX, 105, 'the future is'],
-      [wX, 215, 'Indigenous'],
-    ].forEach(([x, y, s]) => {
-      futureWatermarkG.appendChild(svgTxt(x, y, s, {
-        fill: COLORS.yellow, 'font-size': 100, 'text-anchor': 'start',
-        'font-family': 'Nunito, system-ui, sans-serif', 'font-weight': 700,
-      }));
-    });
-    tlSvg.appendChild(futureWatermarkG);
-  }
-
-  updateWatermarkY();
 
   crosshairSvgH = H;
   crosshairG    = null; // re-created on every mousemove, inserted before evG
@@ -572,7 +546,7 @@ function redraw() {
   // ── Label column (always on top) ──────────────────────────────────────
   const lblG = mk('g');
   lblG.appendChild(mk('rect', { x: 0, y: 0, width: LABEL_W, height: H, fill: COLORS.lightGray }));
-  lblG.appendChild(mk('line', { x1: LABEL_W, y1: 0, x2: LABEL_W, y2: H, stroke: COLORS.slate, 'stroke-width': 1 }));
+  lblG.appendChild(mk('line', { x1: LABEL_W, y1: 0, x2: LABEL_W, y2: H, stroke: COLORS.midGray, 'stroke-width': 1 }));
   // row label column
   visRows.forEach((r, i) => {
     const y  = isThemes ? themeY[r] : groupY[r];
@@ -581,7 +555,7 @@ function redraw() {
       x: 0, y, width: LABEL_W, height: rh,
       fill: COLORS.lightGray
     }));
-    lblG.appendChild(mk('line', { x1: 0, y1: y + rh, x2: LABEL_W, y2: y + rh, stroke: COLORS.slate, 'stroke-width': 0.5 }));
+    lblG.appendChild(mk('line', { x1: 0, y1: y + rh, x2: LABEL_W, y2: y + rh, stroke: COLORS.midGray, 'stroke-width': 0.5 }));
     lblG.appendChild(svgWrappedLabel(12, y + rh / 2, r, 17, { fill: rowClr(r), 'font-size': 12, 'font-weight': '500' }));
   });
   tlSvg.appendChild(lblG);
@@ -596,7 +570,7 @@ function redraw() {
   btmSvg.setAttribute('width', W);
   btmSvg.innerHTML = '';
   drawMonthAxis(btmSvg, W, BTM_H, true, 'cpBtm');
-  btmSvg.appendChild(mk('rect', { x: LABEL_W, y: 0, width: 0.5, height: BTM_H, fill: COLORS.slate })); // divider (see header)
+  btmSvg.appendChild(mk('rect', { x: LABEL_W, y: 0, width: 0.5, height: BTM_H, fill: COLORS.midGray })); // divider (see header)
 }
 
 

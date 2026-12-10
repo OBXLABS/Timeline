@@ -5,13 +5,9 @@ const GSHEET_PROXY  = 'https://api.allorigins.win/raw?url='; // CORS proxy — n
 // To point the site at a different sheet (or a published Google Doc CV), edit this URL.
 const DATA_SOURCE_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTSm4iN6wJTrWnm0DGzig23MmxbfdL7-n6f81RJv8Z3WYvvDXYPsdnK_WuKyRH0HN1mTo4wiJubJ-5-/pubhtml';
 
-// ── Load status (sidebar "Data" line + empty-state message) ───────────────
-const loadStatusEl = document.getElementById('load-status');
+// ── Load status (shown in the empty-timeline message while loading or if loading fails) ──
 const emptyMsgEl   = document.getElementById('empty-msg');
 function setLoadStatus(state, text) {
-  const color = state === 'ok' ? COLORS.success : state === 'error' ? COLORS.error : COLORS.slate;
-  loadStatusEl.textContent = text;
-  loadStatusEl.style.color = color;
   if (state !== 'ok') emptyMsgEl.textContent = text;
 }
 

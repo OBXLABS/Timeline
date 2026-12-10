@@ -6,7 +6,7 @@
 <title>AbTeC Timeline</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"
         integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT"
         crossorigin="anonymous"></script>
@@ -29,8 +29,8 @@
     <button class="tb-btn sb-btn" id="btn-fit"   title="Fit all events in view">Fit</button>
     <button class="tb-btn sb-btn" id="btn-today" title="Scroll to today">Today</button>
     <div id="view-hint">
-      <span class="hint-desktop">zoom timeline density &#8594;<br>spacebar + mousewheel / trackpad</span>
-      <span class="hint-mobile">zoom timeline density &#8594; horizontal pinch</span>
+      <span class="hint-desktop">To change the timeline density,<br>use the spacebar and mousewheel/trackpad.</span>
+      <span class="hint-mobile">To change the timeline density,<br>pinch horizontally.</span>
     </div>
   </div>
   <div id="search-box">
@@ -47,25 +47,13 @@
     </div>
   </div>
   <div id="filters">
-    <div style="font-size:12px;color:var(--color-dark-gray);padding:8px 4px">Filters will appear once the timeline has loaded.</div>
+    <div style="font-size:12px;color:var(--color-text);padding:8px 4px">Filters will appear once the timeline has loaded.</div>
   </div>
   <div id="sidebar-file-section">
-    <div class="sf-section-label" id="sf-toggle" role="button" style="cursor:pointer">
-      <span class="accordion-arrow open" id="sf-arrow">▶</span>
-      File
-    </div>
-    <div id="sf-body" class="accordion-body">
-      <div class="sf-subsection" id="sidebar-status">
-        <div class="sf-sublabel">Data</div>
-        <div id="load-status" role="status" aria-live="polite">Loading timeline…</div>
-      </div>
-      <div class="sf-subsection" id="sidebar-export">
-        <div class="sf-sublabel">Export</div>
-        <div class="print-btns">
-          <button class="tb-btn sb-btn" id="btn-export-md" title="Export event list as Markdown">List</button>
-          <button class="tb-btn sb-btn" id="btn-export" title="Export timeline as PDF">Timeline</button>
-        </div>
-      </div>
+    <div class="sf-section-label">Export</div>
+    <div class="print-btns">
+      <button class="tb-btn sb-btn" id="btn-export-md" title="Export event list as Markdown">List</button>
+      <button class="tb-btn sb-btn" id="btn-export" title="Export timeline as PDF">Timeline</button>
     </div>
   </div>
 </div>
