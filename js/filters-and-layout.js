@@ -22,24 +22,21 @@ const NO_PROJECT = 'No project';
 // Names not listed here still work; they are shown after these, A–Z.
 const CATEGORY_ORDER = [
   'Workshops',
-  'Symposia/Partnership Meetings',
-  'Residencies/Exhibitions',
   'Guest Lectures/Artist Talks',
   'Productions',
   'Press/Reviews',
   'Awards',
-  'Other',
-  'Dissemination',                     // pending: Jason to decide whether to cut it
-  'Illustrating the Future Imaginary', // pending: Jason to decide whether to cut it
+  'Conferences/Residencies',
+  'Exhibitions',
 ];
 const PROJECT_ORDER = [
   'Abundant Intelligences',
   'Skins',
-  'SAVE Co-Productions',               // pending: Skawennati to confirm scope
   'AbTeC Gallery',
   'AbTeC',
   'IIF',
   'Obx Labs',
+  'Skawennati',
 ];
 
 // Old names still found in some rows → current names
@@ -375,6 +372,7 @@ function makeFilterItems(container, items, vis, colorFn) {
     cb.type = 'checkbox'; cb.checked = vis.has(item);
     cb.addEventListener('change', () => {
       if (cb.checked) vis.add(item); else vis.delete(item);
+      refreshAllNone();
       applyFilters();
     });
     const dot = document.createElement('span');
@@ -406,7 +404,18 @@ function makeAllNoneButtons(items, vis) {
     buildFilters(); applyFilters();
   });
   wrap.append(btnAll, btnNone);
+  // Highlight "All" when every item in the section is ticked, "None" when none are.
+  wrap._update = () => {
+    btnAll.classList.toggle('active',  items.length > 0 && items.every(i => vis.has(i)));
+    btnNone.classList.toggle('active', items.length > 0 && items.every(i => !vis.has(i)));
+  };
+  wrap._update();
   return wrap;
+}
+
+// Re-check every section's All/None highlight (after a single checkbox changes).
+function refreshAllNone() {
+  filDiv.querySelectorAll('.filter-all-none').forEach(w => w._update && w._update());
 }
 
 // ── Layout renderers ───────────────────────────────────────────────────────
