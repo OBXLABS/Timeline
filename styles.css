@@ -4,7 +4,7 @@
   --color-light-gray: #F5F5F5;   /* lightest: page & panel backgrounds, buttons when not hovered */
   --color-border: #D9D9D9;       /* medium: selected & hovered buttons, timeline ticks, lines between categories, borders */
   --color-text: #6E6E6E;         /* dark: all letters */
-  --color-accent: #0b3fac;       /* primary accent (links & link hover, focus, checkboxes) */
+  --color-accent: #0b3fac;       /* primary accent (links & link hover, keyboard focus) */
   --color-red: #FD1901;
   --color-yellow: #fbab1b;
   --color-green: #10b981;        /* collaborator tag accent */
@@ -14,6 +14,8 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 button, input, select, textarea { font-family: inherit; } /* form controls don't inherit the page font by default */
+/* Every button (and the Return to AbTeC link-button): label centred horizontally and vertically */
+button, .tb-btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; line-height: 1; }
 body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: var(--color-light-gray); color: var(--color-text); display: flex; height: 100vh; overflow: hidden; }
 
 
@@ -21,16 +23,20 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 #sidebar { width: 250px; /* fits the longest filter name, so the menu doesn't jump wider after loading; fitSidebarToLabels() still widens it if a longer name is added */ min-width: 120px; max-width: 520px; background: var(--color-light-gray); border-right: 1px solid var(--color-light-gray); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
 #sidebar-resizer { width: 5px; background: var(--color-red); cursor: col-resize; flex-shrink: 0; transition: background 0.15s; }
 #sidebar-resizer:hover, #sidebar-resizer.dragging { background: var(--color-yellow); }
-#sidebar-title { position: relative; padding: 8px 20px 8px 20px; font-size: 22px; font-weight: 700; letter-spacing: 0.02em; color: var(--color-red); border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
+/* Vertical rhythm, top of the side menu down to the filter lists: 10px between every piece —
+   title ↔ line, line ↔ Return, Return ↔ +/−, +/− ↔ hint, hint ↔ line, line ↔ search box, search box ↔ ◀▶ row,
+   ◀▶ row ↔ line, line ↔ FILTERS, FILTERS ↔ its underline, underline ↔ PROJECTS (5 + 5), PROJECTS ↔ first name (7 + 3),
+   last name ↔ CATEGORY (3 + 2 + 5), CATEGORY ↔ first name (7 + 3), and checkbox ↔ checkbox is 8px (3 + 2 + 3). */
+#sidebar-title { position: relative; padding: 10px 12px 10px 12px; font-size: 22px; font-weight: 700; letter-spacing: 0.02em; color: var(--color-red); border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
 #sidebar-return { padding: 10px 12px 0; flex-shrink: 0; } /* no divider: sits right above the zoom/Fit/Today buttons */
 #btn-return-abtec { display: block; text-decoration: none; }
-#sidebar-controls { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
+#sidebar-controls { display: flex; flex-wrap: wrap; gap: 10px 6px; padding: 10px 12px; border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
 #sidebar-controls .sb-btn { flex: 1; }
 #sidebar-return .tb-btn, #sidebar-controls .tb-btn { height: 25px; }  /* Return to AbTeC, ＋, －, Fit, Today all the same height */
 #btn-return-abtec { display: flex; align-items: center; justify-content: center; padding-top: 0; padding-bottom: 0; } /* centre the text in the 25px height */
 #sidebar-return .tb-btn, #sidebar-controls .tb-btn { font-size: 12px; font-weight: 700; } /* Return to AbTeC, ＋, －, Fit, Today */
 #btn-zoomin, #btn-zoomout { width: 25px; flex: 0 0 auto; padding: 0; display: flex; align-items: center; justify-content: center; } /* width = height → circles; Fit & Today stretch to fill the rest */
-#view-hint { width: 100%; font-size: 10px; color: var(--color-text); text-align: left; } /* lines up with the left edge of the ＋ button */
+#view-hint { width: 100%; font-size: 10px; font-weight: 600; color: var(--color-text); text-align: left; } /* lines up with the left edge of the ＋ button */
 .hint-mobile { display: none; }
 @media (hover: none), (max-width: 1024px) { .hint-desktop { display: none; } .hint-mobile  { display: inline; } }
 
@@ -40,27 +46,28 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 #sidebar-file-section .print-btns .sb-btn { flex: 1; height: 25px; display: flex; align-items: center; justify-content: center; padding-top: 0; padding-bottom: 0; } /* List & Timeline: same height as the buttons above */
 .sf-section-label {
   display: flex; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; 
-  text-transform: uppercase; color: var(--color-text); padding: 10px 4px 4px; border-bottom: 1px solid var(--color-border); margin-bottom: 4px; user-select: none;
+  text-transform: uppercase; color: var(--color-text); padding: 10px 0 4px; border-bottom: 1px solid var(--color-border); margin-bottom: 4px; user-select: none;
 }
 
 
 .print-btns { display: flex; gap: 6px; }
 .sb-btn { flex: 1; text-align: center; padding: 5px 4px; font-size: 12px; }
 #search-box { padding: 10px 12px; flex-shrink: 0; border-bottom: 1px solid var(--color-border); }
-#search-input { display: block; width: 100%; height: 25px; background: var(--color-light-gray); border: 1px solid var(--color-border); border-radius: var(--radius-btn); color: var(--color-text); font-size: 12px; padding: 0 12px; outline: none; margin-bottom: 5px; }
-#search-input:focus { border-color: var(--color-accent); }
-#search-input::placeholder { color: var(--color-text); }
-#search-count { font-size: 11px; color: var(--color-text); white-space: nowrap; margin-left: auto; }
-#search-nav-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.search-nav-btn { background: none; border: 1px solid var(--color-border); border-radius: var(--radius-btn); color: var(--color-text); font-size: 10px; padding: 4px 6px; cursor: pointer; flex-shrink: 0; line-height: 1; }
-.search-nav-btn:hover:not(:disabled) { color: var(--color-text); background: var(--color-border); }
-.search-nav-btn:disabled { opacity: 0.25; cursor: default; }
-#search-clear { margin-left: 4px; font-size: 11px; padding: 3px 7px; }
-#search-mode-toggle { display: inline-flex; border: 1px solid var(--color-border); border-radius: var(--radius-btn); overflow: hidden; margin-left: 4px; flex-shrink: 0; }
-.search-mode-btn { background: none; border: none; color: var(--color-text); font-size: 11px; cursor: pointer; padding: 3px 7px; line-height: 1; }
-.search-mode-btn:hover { background: var(--color-border); color: var(--color-text); }
-.search-mode-btn.active { background: var(--color-border); color: var(--color-text); }
-#filters { flex: 1; overflow-y: auto; padding: 0 12px 16px; }
+#search-input { display: block; width: 100%; height: 25px; margin-bottom: 10px; background: var(--color-light-gray); border: 1px solid var(--color-border); border-radius: var(--radius-btn); color: var(--color-text); font-size: 12px; padding: 0 12px; outline: none; margin-bottom: 5px; }
+#search-input:focus { border-color: var(--color-text); outline: none; } /* selected search box: dark grey outline (no blue) */
+#search-input::placeholder { color: var(--color-border); font-family: Mulish, system-ui, sans-serif; font-weight: 700; font-style: italic; font-size: 12px; } /* "Search events..." */
+/* Row under the search box: "Abs / Rel" on the left, "◀ ▶ 1 / 639" on the right — plain text, no button shapes.
+   Everything medium grey; hovered or selected (the active Abs/Rel mode) turns dark grey. */
+#search-nav-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10px; font-weight: 600; line-height: 1; } /* 10px below the search box (its margin-bottom) */
+#search-mode-toggle, #search-nav-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+#search-nav-right { gap: 10px; } /* more room between ◀ and ▶ (and before the count) */
+.search-sep { color: var(--color-border); }
+.search-mode-btn, .search-nav-btn { background: none; border: none; padding: 0; font-size: 10px; font-weight: 600; color: var(--color-border); cursor: pointer; line-height: 1; }
+.search-mode-btn:hover, .search-mode-btn.active, .search-nav-btn:hover:not(:disabled) { background: none; color: var(--color-text); }
+.search-nav-btn:disabled { cursor: default; }
+#search-count { color: var(--color-border); white-space: nowrap; }
+#search-count:empty { display: none; } /* no search yet → nothing reserved after ▶, so it sits on the right edge, in line with the search box */
+#filters { flex: 1; overflow-y: auto; scrollbar-gutter: stable; padding: 0 8px 16px 12px; } /* 8px + the 4px scrollbar lane = 12px on the right, same as everything else */
 #filters::-webkit-scrollbar { width: 4px; }
 #filters::-webkit-scrollbar-track { background: transparent; }
 #filters::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 2px; }
@@ -68,13 +75,22 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 #filters::-webkit-scrollbar-thumb:active { background: var(--color-yellow); }
 .filter-panel-title {
   display: flex; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; 
-  text-transform: uppercase; color: var(--color-text); padding: 10px 4px 4px; border-bottom: 1px solid var(--color-border); margin-bottom: 4px;
+  text-transform: uppercase; color: var(--color-text); padding: 10px 0 10px; border-bottom: 1px solid var(--color-border); margin-bottom: 5px;
 }
 .filter-panel-title #event-count { margin-left: auto; padding: 0; font-size: 11px; font-weight: 400; text-transform: none; letter-spacing: 0; }
 .filter-section-title { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text); margin: 14px 0 6px; }
-.filter-label { display: flex; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 4px; cursor: pointer; font-size: 12px; color: var(--color-text); transition: background 0.1s; }
+.filter-label { display: flex; align-items: center; gap: 8px; padding: 3px 4px; margin: 0 -4px; line-height: 15px; border-radius: 4px; cursor: pointer; font-size: 12px; color: var(--color-text); transition: background 0.1s; }
+.filter-label + .filter-label { margin-top: 2px; } /* row = 15px tall + 3px padding each side → 3 + 2 + 3 = 8px between checkboxes */
 .filter-label:hover { background: var(--color-border); }
-.filter-label input[type=checkbox] { cursor: pointer; accent-color: var(--color-accent); flex-shrink: 0; }
+/* Filter checkboxes (custom-drawn): unchecked = medium-grey outline, empty pale-grey centre;
+   checked = medium-grey box with a pale-grey tick */
+.filter-label input[type=checkbox] {
+  appearance: none; -webkit-appearance: none; cursor: pointer; flex-shrink: 0;
+  width: 15px; height: 15px; border: 1px solid var(--color-border); border-radius: 3px;
+  background: var(--color-light-gray);
+}
+.filter-label input[type=checkbox]:checked { background: var(--color-border) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.2l2.6 2.6L11 4.4' fill='none' stroke='%23F5F5F5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px 12px no-repeat; }
+.filter-label input[type=checkbox]:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 .filter-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .filter-label > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -89,7 +105,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 .accordion-subgroup-header:hover { color: var(--color-text); }
 .accordion-subgroup-header .accordion-arrow { font-size: 7px; }
 .accordion-header {
-  display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; padding: 10px 4px 4px;
+  display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; padding: 5px 0 7px;
   font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-text);
 }
 .accordion-header:hover { color: var(--color-text); }
@@ -98,8 +114,8 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 .accordion-body { overflow: hidden; }
 .accordion-body.collapsed { display: none; }
 .filter-all-none { margin-left: auto; display: flex; gap: 4px; flex-shrink: 0; }
-.filter-all-none button { font-size: 10px; padding: 1px 6px; background: transparent; border: 1px solid var(--color-border); color: var(--color-text); border-radius: var(--radius-btn); cursor: pointer; line-height: 1.4; }
-.filter-all-none button:hover { background: var(--color-border); color: var(--color-text); }
+.filter-all-none button { font-size: 10px; font-weight: 700; padding: 1px 6px; background: transparent; border: 1px solid var(--color-border); color: var(--color-text); border-radius: var(--radius-btn); cursor: pointer; line-height: 1.4; }
+.filter-all-none button:hover, .filter-all-none button.active { background: var(--color-border); color: var(--color-text); } /* .active = every item ticked (All) / none ticked (None) */
 
 
 /* View Mode Toggle─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -246,10 +262,9 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
   #search-input { min-height: 44px; font-size: 16px; padding: 0 12px; border-radius: var(--radius-btn); }
   /* Search Nav────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
   .search-nav-btn { min-width: 44px; min-height: 44px; font-size: 16px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-btn); }
-  #search-clear { width: auto; padding: 0 10px; font-size: 14px; }
   .search-mode-btn { min-width: 44px; min-height: 44px; font-size: 14px; display: flex; align-items: center; justify-content: center; }
-  .search-nav-btn:active:not(:disabled) { background: var(--color-border); color: var(--color-text); }
-  .search-mode-btn:active { background: var(--color-border); color: var(--color-text); }
+  .search-nav-btn:active:not(:disabled) { color: var(--color-text); }
+  .search-mode-btn:active { color: var(--color-text); }
 }
 
 
