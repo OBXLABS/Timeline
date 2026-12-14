@@ -22,8 +22,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 
 /* Sidebar─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 #sidebar { width: 250px; /* fits the longest filter name, so the menu doesn't jump wider after loading; fitSidebarToLabels() still widens it if a longer name is added */ min-width: 180px; max-width: 520px; background: var(--color-light-gray); border-right: 1px solid var(--color-light-gray); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
-#sidebar-resizer { width: 5px; background: var(--color-brand-red); cursor: col-resize; flex-shrink: 0; transition: background 0.15s; }
-#sidebar-resizer:hover, #sidebar-resizer.dragging { background: var(--color-yellow); }
+#sidebar-resizer { width: 5px; background: var(--color-brand-red); cursor: col-resize; flex-shrink: 0; } /* stays red while hovered or dragged */
 /* Vertical rhythm, top of the side menu down to the filter lists: 10px between every piece —
    title ↔ line, line ↔ Return, Return ↔ +/−, +/− ↔ hint, hint ↔ line, line ↔ search box, search box ↔ ◀▶ row,
    ◀▶ row ↔ line, line ↔ FILTERS, FILTERS ↔ its underline, underline ↔ PROJECTS (5 + 5), PROJECTS ↔ first name (7 + 3),
@@ -83,7 +82,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 }
 .filter-panel-title #event-count { margin-left: auto; padding: 0; font-size: 10px; font-weight: 600; color: var(--color-border); text-transform: none; letter-spacing: 0; }
 .filter-section-title { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text); margin: 14px 0 6px; }
-.filter-label { display: flex; align-items: center; gap: 8px; padding: 3px 4px; margin: 0 -4px; line-height: 15px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 600; color: var(--color-text); transition: background 0.1s; }
+.filter-label { display: flex; align-items: center; gap: 5px; padding: 3px 4px; margin: 0 -4px; line-height: 15px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 600; color: var(--color-text); transition: background 0.1s; }
 .filter-label + .filter-label { margin-top: 2px; } /* row = 15px tall + 3px padding each side → 3 + 2 + 3 = 8px between checkboxes */
 .filter-label:hover { background: var(--color-border); }
 /* Filter checkboxes (custom-drawn): unchecked = medium-grey outline, empty pale-grey centre;
@@ -95,7 +94,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 }
 .filter-label input[type=checkbox]:checked { background: var(--color-border) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.2l2.6 2.6L11 4.4' fill='none' stroke='%23F5F5F5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px 12px no-repeat; }
 .filter-label input[type=checkbox]:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-.filter-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.filter-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .filter-label > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 
