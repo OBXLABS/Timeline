@@ -379,15 +379,21 @@ function makeFilterItems(container, items, vis, colorFn) {
     cb.type = 'checkbox'; cb.checked = vis.has(item);
     cb.addEventListener('change', () => {
       if (cb.checked) vis.add(item); else vis.delete(item);
+      lbl.classList.add('just-clicked'); // show the real state right away; hover preview resumes after the mouse leaves
       refreshAllNone();
       applyFilters();
     });
-    const dot = document.createElement('span');
-    dot.className = 'filter-dot';
-    dot.style.background = colorFn(item);
     const txt = document.createElement('span');
     txt.textContent = item;
-    lbl.append(cb, dot, txt);
+    if (colorFn) {                       // no colorFn → no dot (Projects)
+      const dot = document.createElement('span');
+      dot.className = 'filter-dot';
+      dot.style.background = colorFn(item);
+      lbl.append(cb, dot, txt);
+    } else {
+      lbl.append(cb, txt);
+    }
+    lbl.addEventListener('mouseleave', () => lbl.classList.remove('just-clicked'));
     container.appendChild(lbl);
   }
 }
@@ -508,7 +514,7 @@ function buildFiltersAccordion() {
 
   if (orgs.length)     addSection(dimLabels.orgs,     orgs,     orgVis,     () => COLORS.darkGray);
   if (programs.length) addSection(dimLabels.programs, programs, programVis, () => COLORS.darkGray, programGroups.length ? programGroups : null);
-  if (projects.length) addSection(dimLabels.projects, projects, projVis,    () => COLORS.darkGray);
+  if (projects.length) addSection(dimLabels.projects, projects, projVis,    null); // Projects: no colour dot
   for (const grp of categoryGroups) {
     addSection(grp.title, grp.items, groupVis, g => groupColor[g], grp.subGroups || null);
   }

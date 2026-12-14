@@ -278,12 +278,12 @@ function buildExportSVG(y1, y2) {
     const tG = mk('g', { 'clip-path': 'url(#expCpContent)' });
     tG.appendChild(mk('line', {
       x1: todayX, y1: contentOffY, x2: todayX, y2: contentOffY + contentH,
-      stroke: COLORS.red, 'stroke-width': 1.5, 'stroke-dasharray': '4 3'
+      stroke: COLORS.midGray, 'stroke-width': 2, 'stroke-dasharray': '4 3' /* today: dotted, 2px, medium grey */
     }));
     const ta = 5;
     tG.appendChild(mk('polygon', {
       points: `${todayX - ta},${contentOffY} ${todayX + ta},${contentOffY} ${todayX},${contentOffY + ta * 1.6}`,
-      fill: COLORS.red
+      fill: COLORS.midGray
     }));
     svg.appendChild(tG);
   }

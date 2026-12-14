@@ -15,11 +15,10 @@ const LANE_H  = BAR_H + 8;  // height per lane
 const LANE_PAD = 10;          // top/bottom padding within a row
 const NS      = 'http://www.w3.org/2000/svg';
 
-// Olivia Test Palete
 const PALETTE = [
-  '#0B3FAC','#6C87FC','#A4B1FD','#CA8C2A',
-  '#FBB03B','#BA0F01','#FD1901','#FE5200',
-  '#f97316','#84cc16','#06b6d4','#a855f7'
+  '#0B3FAC','#F47D20','#FBB03B','#FD1901',
+  '#00AEEF','#EC288F','#22C55E','#673091',
+  '#D9D9D9','#D9D9D9','#D9D9D9','#D9D9D9'
 ];
 
 // ── State ────────────────────────────────────────────────────────────────
