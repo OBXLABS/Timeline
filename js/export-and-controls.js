@@ -44,6 +44,7 @@ window.addEventListener('focus',  () => { if (events.length) redraw(); });
 
 // ── Sidebar resize handle ──────────────────────────────────────────────────
 {
+  const SIDEBAR_MIN_W = 180; // narrowest the menu can be dragged (was 120)
   const resizer = document.getElementById('sidebar-resizer');
   const sidebar = document.getElementById('sidebar');
   let resizing = false, startX = 0, startW = 0;
@@ -52,6 +53,7 @@ window.addEventListener('focus',  () => { if (events.length) redraw(); });
     resizing = true;
     startX = e.clientX;
     startW = sidebar.offsetWidth;
+    if (!sidebar._fullWidth) sidebar._fullWidth = startW; // the menu's normal width is the most it can be dragged to
     resizer.classList.add('dragging');
     document.body.style.cursor    = 'col-resize';
     document.body.style.userSelect = 'none';
@@ -60,7 +62,8 @@ window.addEventListener('focus',  () => { if (events.length) redraw(); });
 
   document.addEventListener('mousemove', e => {
     if (!resizing) return;
-    const w = Math.max(120, Math.min(520, startW + e.clientX - startX));
+    // Drag can only narrow the menu (down to SIDEBAR_MIN_W), and widen it back up to its normal width — never wider.
+    const w = Math.max(SIDEBAR_MIN_W, Math.min(sidebar._fullWidth, startW + e.clientX - startX));
     sidebar.style.width = w + 'px';
   });
 
@@ -165,7 +168,7 @@ document.getElementById('export-go').addEventListener('click', () => {
       background: ${COLORS.indigo}; color: #fff;
       border: none; padding: 8px 18px;
       border-radius: 28px; cursor: pointer;
-      font-size: 14px; font-family: Mulish, system-ui, sans-serif;
+      font-size: 14px; font-weight: 700; font-family: Mulish, system-ui, sans-serif;
       box-shadow: 0 2px 8px rgba(0,0,0,0.4); z-index: 999;
     }
     #print-btn:hover { background: #4f46e5; }

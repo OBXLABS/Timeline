@@ -22,27 +22,33 @@ const NO_PROJECT = 'No project';
 // Names not listed here still work; they are shown after these, A–Z.
 const CATEGORY_ORDER = [
   'Workshops',
-  'Guest Lectures/Artist Talks',
-  'Productions',
-  'Press/Reviews',
-  'Awards',
-  'Conferences/Residencies',
+  'Conferences / Residencies',
   'Exhibitions',
+  'Guest Lectures / Artist Talks',
+  'Productions',
+  'Publications',
+  'Press / Reviews',
+  'Awards',
 ];
 const PROJECT_ORDER = [
-  'Abundant Intelligences',
-  'Skins',
-  'AbTeC Gallery',
   'AbTeC',
+  'Abundant Intelligences',
+  'Co-Productions',
+  'AbTeC Gallery',
+  'Skins',
+  'Indigenous Digital Media Archive',
   'IIF',
-  'Obx Labs',
   'Skawennati',
+  'Obx Labs',
 ];
 
 // Old names still found in some rows → current names
 const RENAMED = {
   'Symposia and Partnership Meetings': 'Symposia/Partnership Meetings',
-  'Guest Lectures and Artist Talks':   'Guest Lectures/Artist Talks',
+  'Guest Lectures and Artist Talks':   'Guest Lectures / Artist Talks',
+  'Guest Lectures/Artist Talks':       'Guest Lectures / Artist Talks', // older spellings without spaces
+  'Conferences/Residencies':           'Conferences / Residencies',
+  'Press/Reviews':                     'Press / Reviews',
   'Archive':                           'Other',
   'AbInt':                             'Abundant Intelligences',
 };
@@ -180,7 +186,7 @@ function parse(rows) {
       headlineUrl:       nr.headlineUrl       || '',
       headlineLinkLabel: nr.headlineLinkLabel || '',
       description: nr.description || '',
-      group:       nr.group       || 'Ungrouped',
+      group:       nr.group       || 'Uncategorized', // rows with an empty Category cell
       org:         nr.org         || '',
       program:      nr.program      || '',
       fundingGroup:  nr.fundingGroup  || '',
@@ -344,6 +350,7 @@ function fitSidebarToLabels(names) {
   filDiv.style.overflowY = prevOverflow;
   if (shortBy + SPARE <= 0) return; // everything already fits with room to spare
   sidebar.style.width = Math.min(520, Math.ceil(sidebar.getBoundingClientRect().width + shortBy + SPARE)) + 'px';
+  sidebar._fullWidth = sidebar.offsetWidth; // new normal width = the most the drag handle allows
   if (events.length) redraw(); // timeline already drawn → redraw at the new width
 }
 
@@ -423,7 +430,7 @@ function refreshAllNone() {
 function buildFiltersAccordion() {
   const panelTitle = document.createElement('div');
   panelTitle.className = 'filter-panel-title';
-  panelTitle.textContent = 'Filters';
+  panelTitle.textContent = 'Filter';
   panelTitle.appendChild(cntEl);
   filDiv.appendChild(panelTitle);
 
