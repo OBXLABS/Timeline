@@ -476,18 +476,18 @@ function redraw() {
     // Vertical line
     todayG.appendChild(mk('line', {
       x1: todayX, y1: 0, x2: todayX, y2: H,
-      stroke: COLORS.red, 'stroke-width': 1.5, 'stroke-dasharray': '4 3'
+      stroke: COLORS.midGray, 'stroke-width': 2, 'stroke-dasharray': '4 3' /* today: dotted, 2px, medium grey */
     }));
     // Triangle at top (pointing down into timeline)
     const ta = 6;
     todayG.appendChild(mk('polygon', {
       points: `${todayX - ta},0 ${todayX + ta},0 ${todayX},${ta * 1.6}`,
-      fill: COLORS.red
+      fill: COLORS.midGray
     }));
     // Triangle at bottom (pointing up)
     todayG.appendChild(mk('polygon', {
       points: `${todayX - ta},${H} ${todayX + ta},${H} ${todayX},${H - ta * 1.6}`,
-      fill: COLORS.red
+      fill: COLORS.midGray
     }));
     tlSvg.appendChild(todayG);
   }
