@@ -6,6 +6,7 @@
   --color-text: #6E6E6E;         /* dark: all letters */
   --color-accent: #0b3fac;       /* primary accent (links & link hover, keyboard focus) */
   --color-red: #FD1901;
+  --color-brand-red: #CF0501;     /* TIMELINE title, side-menu border, Return to AbTeC hover */
   --color-yellow: #fbab1b;
   --color-green: #10b981;        /* collaborator tag accent */
   --radius-btn: 28px;            /* rounded (pill) corners for every button; filter checkboxes stay square */
@@ -15,28 +16,30 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 button, input, select, textarea { font-family: inherit; } /* form controls don't inherit the page font by default */
 /* Every button (and the Return to AbTeC link-button): label centred horizontally and vertically */
-button, .tb-btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; line-height: 1; }
+button, .tb-btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; line-height: 1; font-weight: 700; } /* all button labels bold */
 body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: var(--color-light-gray); color: var(--color-text); display: flex; height: 100vh; overflow: hidden; }
 
 
 /* Sidebar─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
-#sidebar { width: 250px; /* fits the longest filter name, so the menu doesn't jump wider after loading; fitSidebarToLabels() still widens it if a longer name is added */ min-width: 120px; max-width: 520px; background: var(--color-light-gray); border-right: 1px solid var(--color-light-gray); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
-#sidebar-resizer { width: 5px; background: var(--color-red); cursor: col-resize; flex-shrink: 0; transition: background 0.15s; }
+#sidebar { width: 250px; /* fits the longest filter name, so the menu doesn't jump wider after loading; fitSidebarToLabels() still widens it if a longer name is added */ min-width: 180px; max-width: 520px; background: var(--color-light-gray); border-right: 1px solid var(--color-light-gray); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
+#sidebar-resizer { width: 5px; background: var(--color-brand-red); cursor: col-resize; flex-shrink: 0; transition: background 0.15s; }
 #sidebar-resizer:hover, #sidebar-resizer.dragging { background: var(--color-yellow); }
 /* Vertical rhythm, top of the side menu down to the filter lists: 10px between every piece —
    title ↔ line, line ↔ Return, Return ↔ +/−, +/− ↔ hint, hint ↔ line, line ↔ search box, search box ↔ ◀▶ row,
    ◀▶ row ↔ line, line ↔ FILTERS, FILTERS ↔ its underline, underline ↔ PROJECTS (5 + 5), PROJECTS ↔ first name (7 + 3),
    last name ↔ CATEGORY (3 + 2 + 5), CATEGORY ↔ first name (7 + 3), and checkbox ↔ checkbox is 8px (3 + 2 + 3). */
-#sidebar-title { position: relative; padding: 10px 12px 10px 12px; font-size: 22px; font-weight: 700; letter-spacing: 0.02em; color: var(--color-red); border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
+#sidebar-logo { display: block; width: 200px; max-width: 100%; height: auto; } /* 200px wide, shrinks with the menu when it's dragged narrower; height keeps the logo's proportions */
+#sidebar-title { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 10px 12px 10px 12px; font-size: 18px; font-weight: 700; letter-spacing: 0.02em; color: var(--color-brand-red); border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
 #sidebar-return { padding: 10px 12px 0; flex-shrink: 0; } /* no divider: sits right above the zoom/Fit/Today buttons */
 #btn-return-abtec { display: block; text-decoration: none; }
 #sidebar-controls { display: flex; flex-wrap: wrap; gap: 10px 6px; padding: 10px 12px; border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
 #sidebar-controls .sb-btn { flex: 1; }
 #sidebar-return .tb-btn, #sidebar-controls .tb-btn { height: 25px; }  /* Return to AbTeC, ＋, －, Fit, Today all the same height */
 #btn-return-abtec { display: flex; align-items: center; justify-content: center; padding-top: 0; padding-bottom: 0; } /* centre the text in the 25px height */
+#btn-return-abtec:hover, #btn-return-abtec:active { background: var(--color-brand-red); border-color: var(--color-brand-red); color: var(--color-light-gray); }
 #sidebar-return .tb-btn, #sidebar-controls .tb-btn { font-size: 12px; font-weight: 700; } /* Return to AbTeC, ＋, －, Fit, Today */
 #btn-zoomin, #btn-zoomout { width: 25px; flex: 0 0 auto; padding: 0; display: flex; align-items: center; justify-content: center; } /* width = height → circles; Fit & Today stretch to fill the rest */
-#view-hint { width: 100%; font-size: 10px; font-weight: 600; color: var(--color-text); text-align: left; } /* lines up with the left edge of the ＋ button */
+#view-hint { width: 100%; font-size: 10px; font-weight: 600; color: var(--color-text); text-align: center; } /* centred under the zoom row */
 .hint-mobile { display: none; }
 @media (hover: none), (max-width: 1024px) { .hint-desktop { display: none; } .hint-mobile  { display: inline; } }
 
@@ -52,7 +55,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 
 .print-btns { display: flex; gap: 6px; }
 .sb-btn { flex: 1; text-align: center; padding: 5px 4px; font-size: 12px; }
-#search-box { padding: 10px 12px; flex-shrink: 0; border-bottom: 1px solid var(--color-border); }
+#search-box { padding: 10px 12px; flex-shrink: 0; } /* no divider below: flows straight into the Filter section */
 #search-input { display: block; width: 100%; height: 25px; margin-bottom: 10px; background: var(--color-light-gray); border: 1px solid var(--color-border); border-radius: var(--radius-btn); color: var(--color-text); font-size: 12px; padding: 0 12px; outline: none; margin-bottom: 5px; }
 #search-input:focus { border-color: var(--color-text); outline: none; } /* selected search box: dark grey outline (no blue) */
 #search-input::placeholder { color: var(--color-border); font-family: Mulish, system-ui, sans-serif; font-weight: 700; font-style: italic; font-size: 12px; } /* "Search events..." */
@@ -63,6 +66,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 #search-nav-right { gap: 10px; } /* more room between ◀ and ▶ (and before the count) */
 .search-sep { color: var(--color-border); }
 .search-mode-btn, .search-nav-btn { background: none; border: none; padding: 0; font-size: 10px; font-weight: 600; color: var(--color-border); cursor: pointer; line-height: 1; }
+#search-prev, #search-next { font-size: 9px; } /* triangles */
 .search-mode-btn:hover, .search-mode-btn.active, .search-nav-btn:hover:not(:disabled) { background: none; color: var(--color-text); }
 .search-nav-btn:disabled { cursor: default; }
 #search-count { color: var(--color-border); white-space: nowrap; }
@@ -74,12 +78,12 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 #filters::-webkit-scrollbar-thumb:hover  { background: #fcd34d; }
 #filters::-webkit-scrollbar-thumb:active { background: var(--color-yellow); }
 .filter-panel-title {
-  display: flex; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; 
-  text-transform: uppercase; color: var(--color-text); padding: 10px 0 10px; border-bottom: 1px solid var(--color-border); margin-bottom: 5px;
+  display: flex; align-items: flex-end; /* Filter and the event count both sit 5px above the line */ gap: 6px; font-size: 14px; font-weight: 700; 
+  color: var(--color-text); padding: 0 0 5px; border-bottom: 1px solid var(--color-border); margin-bottom: 5px;
 }
-.filter-panel-title #event-count { margin-left: auto; padding: 0; font-size: 11px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.filter-panel-title #event-count { margin-left: auto; padding: 0; font-size: 10px; font-weight: 600; color: var(--color-border); text-transform: none; letter-spacing: 0; }
 .filter-section-title { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text); margin: 14px 0 6px; }
-.filter-label { display: flex; align-items: center; gap: 8px; padding: 3px 4px; margin: 0 -4px; line-height: 15px; border-radius: 4px; cursor: pointer; font-size: 12px; color: var(--color-text); transition: background 0.1s; }
+.filter-label { display: flex; align-items: center; gap: 8px; padding: 3px 4px; margin: 0 -4px; line-height: 15px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 600; color: var(--color-text); transition: background 0.1s; }
 .filter-label + .filter-label { margin-top: 2px; } /* row = 15px tall + 3px padding each side → 3 + 2 + 3 = 8px between checkboxes */
 .filter-label:hover { background: var(--color-border); }
 /* Filter checkboxes (custom-drawn): unchecked = medium-grey outline, empty pale-grey centre;
@@ -103,19 +107,21 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
   font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-text);
 }
 .accordion-subgroup-header:hover { color: var(--color-text); }
-.accordion-subgroup-header .accordion-arrow { font-size: 7px; }
+.accordion-subgroup-header .accordion-arrow { font-size: 9px; }
 .accordion-header {
   display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; padding: 5px 0 7px;
-  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-text);
+  font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--color-text);
 }
 .accordion-header:hover { color: var(--color-text); }
-.accordion-arrow { display: inline-block; font-size: 8px; flex-shrink: 0; transition: transform 0.15s ease; }
+.accordion-arrow { display: inline-block; font-size: 9px; font-weight: 700; flex-shrink: 0; transition: transform 0.15s ease; }
 .accordion-arrow.open { transform: rotate(90deg); }
 .accordion-body { overflow: hidden; }
 .accordion-body.collapsed { display: none; }
 .filter-all-none { margin-left: auto; display: flex; gap: 4px; flex-shrink: 0; }
-.filter-all-none button { font-size: 10px; font-weight: 700; padding: 1px 6px; background: transparent; border: 1px solid var(--color-border); color: var(--color-text); border-radius: var(--radius-btn); cursor: pointer; line-height: 1.4; }
+.filter-all-none button { height: 20px; font-size: 10px; font-weight: 700; padding: 0 6px; background: transparent; border: 1px solid var(--color-border); color: var(--color-text); border-radius: var(--radius-btn); cursor: pointer; line-height: 1.4; }
 .filter-all-none button:hover, .filter-all-none button.active { background: var(--color-border); color: var(--color-text); } /* .active = every item ticked (All) / none ticked (None) */
+.filter-all-none button:first-child { width: 35px; } /* All */
+.filter-all-none button:last-child { width: 48px; }  /* None */
 
 
 /* View Mode Toggle─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -166,6 +172,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 .drawer-btn { background: none; border: none; color: var(--color-text); font-size: 15px; cursor: pointer; padding: 3px 8px; border-radius: var(--radius-btn); line-height: 1; }
 .drawer-btn:hover:not(:disabled) { color: var(--color-text); background: var(--color-border); }
 .drawer-btn:disabled { opacity: 0.25; cursor: default; }
+#drawer-prev, #drawer-next { font-size: 9px; } /* triangles */
 #nav-scope-toggle { display: inline-flex; border: 1px solid var(--color-border); border-radius: var(--radius-btn); overflow: hidden; margin-left: 6px; }
 .scope-btn { background: none; border: none; color: var(--color-text); font-size: 11px; cursor: pointer; padding: 3px 8px; line-height: 1; }
 .scope-btn:hover { background: var(--color-border); color: var(--color-text); }
@@ -261,7 +268,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
   /* Text Inputs────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
   #search-input { min-height: 44px; font-size: 16px; padding: 0 12px; border-radius: var(--radius-btn); }
   /* Search Nav────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
-  .search-nav-btn { min-width: 44px; min-height: 44px; font-size: 16px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-btn); }
+  .search-nav-btn { min-width: 44px; min-height: 44px; font-size: 9px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-btn); }
   .search-mode-btn { min-width: 44px; min-height: 44px; font-size: 14px; display: flex; align-items: center; justify-content: center; }
   .search-nav-btn:active:not(:disabled) { color: var(--color-text); }
   .search-mode-btn:active { color: var(--color-text); }

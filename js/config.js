@@ -1,5 +1,5 @@
 // ── Layout constants ─────────────────────────────────────────────────────
-let LABEL_W    = 150;   // group label column width (px) — updated dynamically
+let LABEL_W    = 150;   // group label column width
 function computeLabelW() {
   if (window.innerWidth < 480) return 90;
   if (window.innerWidth < 768) return 110;
