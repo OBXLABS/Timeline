@@ -379,6 +379,7 @@ function makeFilterItems(container, items, vis, colorFn) {
     cb.type = 'checkbox'; cb.checked = vis.has(item);
     cb.addEventListener('change', () => {
       if (cb.checked) vis.add(item); else vis.delete(item);
+      lbl.classList.add('just-clicked'); // show the real state right away; hover preview resumes after the mouse leaves
       refreshAllNone();
       applyFilters();
     });
@@ -392,6 +393,7 @@ function makeFilterItems(container, items, vis, colorFn) {
     } else {
       lbl.append(cb, txt);
     }
+    lbl.addEventListener('mouseleave', () => lbl.classList.remove('just-clicked'));
     container.appendChild(lbl);
   }
 }

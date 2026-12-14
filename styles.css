@@ -21,7 +21,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 
 
 /* Sidebar─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
-#sidebar { width: 250px; /* fits the longest filter name, so the menu doesn't jump wider after loading; fitSidebarToLabels() still widens it if a longer name is added */ min-width: 180px; max-width: 520px; background: var(--color-light-gray); border-right: 1px solid var(--color-light-gray); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
+#sidebar { width: 250px; /* fits the longest filter name, so the menu doesn't jump wider after loading; fitSidebarToLabels() still widens it if a longer name is added */ min-width: 180px; max-width: 520px; background: var(--color-light-gray); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
 #sidebar-resizer { width: 5px; background: var(--color-brand-red); cursor: col-resize; flex-shrink: 0; } /* stays red while hovered or dragged */
 /* Vertical rhythm, top of the side menu down to the filter lists: 10px between every piece —
    title ↔ line, line ↔ Return, Return ↔ +/−, +/− ↔ hint, hint ↔ line, line ↔ search box, search box ↔ ◀▶ row,
@@ -35,7 +35,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 #sidebar-controls .sb-btn { flex: 1; }
 #sidebar-return .tb-btn, #sidebar-controls .tb-btn { height: 25px; }  /* Return to AbTeC, ＋, －, Fit, Today all the same height */
 #btn-return-abtec { display: flex; align-items: center; justify-content: center; padding-top: 0; padding-bottom: 0; } /* centre the text in the 25px height */
-#btn-return-abtec:hover, #btn-return-abtec:active { background: var(--color-brand-red); border-color: var(--color-brand-red); color: var(--color-light-gray); }
+#sidebar #btn-return-abtec:hover, #sidebar #btn-return-abtec:active, #sidebar #btn-return-abtec:focus-visible { background: var(--color-brand-red); border-color: var(--color-brand-red); color: var(--color-light-gray); outline: none; } /* red fill + red outline when hovered, pressed or keyboard-selected (also beats the phone :active grey) */
 #sidebar-return .tb-btn, #sidebar-controls .tb-btn { font-size: 12px; font-weight: 700; } /* Return to AbTeC, ＋, －, Fit, Today */
 #btn-zoomin, #btn-zoomout { width: 25px; flex: 0 0 auto; padding: 0; display: flex; align-items: center; justify-content: center; } /* width = height → circles; Fit & Today stretch to fill the rest */
 #view-hint { width: 100%; font-size: 10px; font-weight: 600; color: var(--color-text); text-align: center; } /* centred under the zoom row */
@@ -44,17 +44,19 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 
 
 /* File Section─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
-#sidebar-file-section { border-top: 1px solid var(--color-border); flex-shrink: 0; padding: 0 12px 10px; }
+#sidebar-file-section { flex-shrink: 0; padding: 12px; background: #F79520; border-radius: 20px 20px 0 0; } /* orange Export area, rounded top corners; 12px top & bottom, 10px between EXPORT and the buttons */
 #sidebar-file-section .print-btns .sb-btn { flex: 1; height: 25px; display: flex; align-items: center; justify-content: center; padding-top: 0; padding-bottom: 0; } /* List & Timeline: same height as the buttons above */
+#sidebar-file-section .tb-btn { border-color: var(--color-light-gray); } /* List & Timeline on orange: light outline… */
+#sidebar-file-section .tb-btn:hover, #sidebar-file-section .tb-btn:active { border-color: var(--color-border); } /* …medium only when hovered / pressed */
 .sf-section-label {
   display: flex; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; 
-  text-transform: uppercase; color: var(--color-text); padding: 10px 0 4px; border-bottom: 1px solid var(--color-border); margin-bottom: 4px; user-select: none;
+  text-transform: uppercase; color: var(--color-light-gray); padding: 0; margin-bottom: 10px; user-select: none;
 }
 
 
 .print-btns { display: flex; gap: 6px; }
 .sb-btn { flex: 1; text-align: center; padding: 5px 4px; font-size: 12px; }
-#search-box { padding: 10px 12px; flex-shrink: 0; } /* no divider below: flows straight into the Filter section */
+#search-box { padding: 10px 12px; flex-shrink: 0; border-bottom: 1px solid var(--color-border); } /* thin line: 10px below the Abs/Rel row, 10px above Filter */
 #search-input { display: block; width: 100%; height: 25px; margin-bottom: 10px; background: var(--color-light-gray); border: 1px solid var(--color-border); border-radius: var(--radius-btn); color: var(--color-text); font-size: 12px; padding: 0 12px; outline: none; margin-bottom: 5px; }
 #search-input:focus { border-color: var(--color-text); outline: none; } /* selected search box: dark grey outline (no blue) */
 #search-input::placeholder { color: var(--color-border); font-family: Mulish, system-ui, sans-serif; font-weight: 700; font-style: italic; font-size: 12px; } /* "Search events..." */
@@ -78,13 +80,13 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 #filters::-webkit-scrollbar-thumb:active { background: var(--color-yellow); }
 .filter-panel-title {
   display: flex; align-items: flex-end; /* Filter and the event count both sit 5px above the line */ gap: 6px; font-size: 14px; font-weight: 700; 
-  color: var(--color-text); padding: 0 0 5px; border-bottom: 1px solid var(--color-border); margin-bottom: 5px;
+  color: var(--color-text); padding: 10px 0 5px; border-bottom: 1px solid var(--color-border); margin-bottom: 5px;
 }
 .filter-panel-title #event-count { margin-left: auto; padding: 0; font-size: 10px; font-weight: 600; color: var(--color-border); text-transform: none; letter-spacing: 0; }
 .filter-section-title { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text); margin: 14px 0 6px; }
 .filter-label { display: flex; align-items: center; gap: 5px; padding: 3px 4px; margin: 0 -4px; line-height: 15px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 600; color: var(--color-text); transition: background 0.1s; }
 .filter-label + .filter-label { margin-top: 2px; } /* row = 15px tall + 3px padding each side → 3 + 2 + 3 = 8px between checkboxes */
-.filter-label:hover { background: var(--color-border); }
+/* (no grey row highlight on hover — the checkbox previews the click instead, see below) */
 /* Filter checkboxes (custom-drawn): unchecked = medium-grey outline, empty pale-grey centre;
    checked = medium-grey box with a pale-grey tick */
 .filter-label input[type=checkbox] {
@@ -93,6 +95,11 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
   background: var(--color-light-gray);
 }
 .filter-label input[type=checkbox]:checked { background: var(--color-border) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.2l2.6 2.6L11 4.4' fill='none' stroke='%23F5F5F5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px 12px no-repeat; }
+/* Hover previews what a click will do: ticked → looks unticked, unticked → looks ticked */
+@media (hover: hover) { /* mouse only — on touch screens a tap leaves "hover" stuck, which would hide the change */
+  .filter-label:not(.just-clicked):hover input[type=checkbox]:not(:checked) { background: var(--color-border) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.2l2.6 2.6L11 4.4' fill='none' stroke='%23F5F5F5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px 12px no-repeat; }
+  .filter-label:not(.just-clicked):hover input[type=checkbox]:checked { background: var(--color-light-gray); }
+}
 .filter-label input[type=checkbox]:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 .filter-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .filter-label > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
