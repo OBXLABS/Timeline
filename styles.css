@@ -116,7 +116,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 .accordion-subgroup-header .accordion-arrow { font-size: 9px; }
 .accordion-header {
   display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; padding: 5px 0 7px;
-  font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--color-text);
+  font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--color-text);
 }
 .accordion-header:hover { color: var(--color-text); }
 .accordion-arrow { display: inline-block; font-size: 9px; font-weight: 700; flex-shrink: 0; transition: transform 0.15s ease; }
@@ -159,7 +159,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 /* Timeline Canvas Area─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 #tl-wrap { flex: 1; position: relative; overflow-y: auto; overflow-x: hidden; cursor: grab; background: var(--color-light-gray); touch-action: pan-y; }
 #tl-wrap.panning { cursor: grabbing; }
-#tl-header { position: sticky; top: 0; z-index: 20; background: var(--color-light-gray); border-bottom: 1px solid var(--color-border); }
+#tl-header { position: sticky; top: 0; height: 60px; z-index: 20; background: var(--color-light-gray); border-bottom: 1px solid var(--color-border); }
 #tl-svg { display: block; }
 
 /* Empty State─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -210,15 +210,16 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 
 /* Tooltip─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 #tooltip {
-  position: fixed; background: var(--color-light-gray); border: 1px solid var(--color-border); padding: 8px 12px;
-  border-radius: 6px; max-width: 240px; z-index: 300;  box-shadow: 0 4px 12px rgba(0,0,0,0.5); display: none;
+  position: fixed; background: var(--color-light-gray); border: 1px solid var(--color-border); padding: 10px;
+  border-radius: 4px; width: max-content; max-width: 240px; overflow-wrap: anywhere; z-index: 300; box-shadow: 0 4px 12px rgba(0,0,0,0.25); display: none;
 }
-#tooltip .tt-headline { font-size: 16px; font-weight: 600; color: var(--color-text); margin-bottom: 4px; }
-#tooltip .tt-desc     { font-size: 14px; color: var(--color-text); line-height: 1.5; margin-bottom: 6px; }
-#tooltip .tt-date     { font-size: 10px; font-weight: 700; color: var(--color-text); letter-spacing: 0.04em; }
+#tooltip > div + div:not(:empty) { margin-top: 5px; } /* 5px between title, description and date */
+#tooltip .tt-headline { font-size: 14px; font-weight: 800; color: var(--color-text); line-height: 1.25; } /* colour is set to the event's own colour in showTooltip() */
+#tooltip .tt-desc     { font-size: 11px; font-weight: 700; color: var(--color-text); line-height: 1.25; }
+#tooltip .tt-date     { font-size: 10px; font-weight: 500; color: var(--color-text); line-height: 1.25; }
 
 /* Bottom Axis─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
-#tl-bottom { position: sticky; bottom: 0; left: 0; right: 0; height: 40px; background: var(--color-light-gray); border-top: 1px solid var(--color-border); pointer-events: none; z-index: 10; }
+#tl-bottom { position: sticky; bottom: 0; left: 0; right: 0; height: 60px; background: var(--color-light-gray); border-top: 1px solid var(--color-border); pointer-events: none; z-index: 10; }
 
 
 /* Export Modal─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -234,8 +235,8 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 
 /* Crosshair─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 #crosshair-label {
-  position: fixed; pointer-events: none; z-index: 150; background: var(--color-light-gray); color: #f97316; font-size: 11px; 
-  font-weight: 600; font-family: inherit; padding: 2px 6px; border-radius: 3px; border: 1px solid var(--color-border); white-space: nowrap; display: none;
+  position: fixed; pointer-events: none; z-index: 150; background: var(--color-brand-red); color: var(--color-light-gray); font-size: 10px;
+  font-weight: 500; font-family: inherit; height: 20px; line-height: 20px; padding: 0 12px; border-radius: 28px; white-space: nowrap; display: none;
 }
 
 /* Mobile Toolbar─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
