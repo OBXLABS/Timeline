@@ -73,7 +73,6 @@ async function renderMedia(ev, container) {
     return html;
   };
 
-  // Build video HTML (sync)
   let vidHtml = '';
   const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
   if (ytMatch) {
@@ -83,19 +82,18 @@ async function renderMedia(ev, container) {
     if (vimeoMatch) vidHtml = `<iframe src="https://player.vimeo.com/video/${vimeoMatch[1]}" allowfullscreen></iframe>`;
   }
 
-  // Case 1: YouTube / Vimeo video
   if (vidHtml) {
     container.innerHTML = vidHtml + metaHtml(ev.mediaCaption);
     return;
   }
 
-  // Case 2: direct image file
+  // Image file
   if (/\.(jpg|jpeg|png|gif|webp|svg)(\?.*)?$/i.test(url)) {
     container.innerHTML = `<img src="${url}" alt="${ev.mediaCaption || ''}">${metaHtml(ev.mediaCaption)}`;
     return;
   }
 
-  // Case 3: Flickr photo page → image looked up via noembed (photographer name shown as credit)
+  // Flickr photo page → image looked up via noembed (photographer's name shown as credit)
   const flickrUrl = /flickr\.com/.test(url) ? url : null;
   if (flickrUrl) {
     container.innerHTML = '<div class="d-media-caption">Loading…</div>';
@@ -130,16 +128,20 @@ async function openDrawer(ev) {
   titleEl.textContent = ev.headline;
   titleEl.style.color = color;
   const duration = ev.end > ev.start
-    ? `${fmtDate(ev.start)} → ${fmtDate(ev.end)}`
+    ? `${fmtDate(ev.start)} – ${fmtDate(ev.end)}`
     : fmtDate(ev.start);
-  // Trust assumption: data is user-controlled (own xlsx/GSheet); ev.group is not sanitized.
-  // Projects line (above the category): all of the event's projects, e.g. "Skins, Abundant Intelligences"; left out if it has none.
-  const projLine = ev.projects && ev.projects.length ? `${ev.projects.join(', ')}<br>` : '';
-  document.getElementById('d-meta').innerHTML = `<div>${duration}</div><div class="d-meta-tags">${projLine}${ev.group}</div>`;
+  document.getElementById('d-meta').textContent = duration;
+  // Labels under the photo: one per project, then the category. Shaped like buttons but not clickable.
+  document.getElementById('d-labels').replaceChildren(...[...(ev.projects || []), ev.group].filter(Boolean).map(name => {
+    const label = document.createElement('span');
+    label.className = 'd-label';
+    label.textContent = name;
+    return label;
+  }));
   document.getElementById('d-desc').innerHTML = linkify(ev.description || '');
   const moreEl = document.getElementById('d-more');
   moreEl.innerHTML = ev.headlineUrl
-    ? `<a href="${ev.headlineUrl}" target="_blank">${ev.headlineLinkLabel || 'More Info'} ↗</a>`
+    ? `<a href="${ev.headlineUrl}" target="_blank">${ev.headlineLinkLabel || 'More Info'}</a>`
     : '';
   const teamEl = document.getElementById('d-team');
   if (ev.teamMembers) {
@@ -217,21 +219,6 @@ async function openDrawer(ev) {
   } else {
     fundersEl.innerHTML = '';
   }
-
-  // ── Enrichment tags ───────────────────────────────────────────────────
-  const renderTags = (elId, tags, cssClass, title) => {
-    const el = document.getElementById(elId);
-    if (tags && tags.length) {
-      // Trust assumption: tag strings come from user-controlled enrichment data; not sanitized.
-      const pills = tags.map(t => `<span class="d-tag ${cssClass}">${t}</span>`).join('');
-      el.innerHTML = `<div class="d-tags"><h3>${title}</h3><div class="d-tag-list">${pills}</div></div>`;
-    } else {
-      el.innerHTML = '';
-    }
-  };
-  renderTags('d-themes',        ev.themes,        'theme',        'Themes');
-  renderTags('d-concepts',      ev.concepts,      'concept',      'Concepts');
-  renderTags('d-collaborators', ev.collaborators, 'collaborator', 'Collaborators');
 
   activeDrawerId = ev.id;
   drawer.classList.add('open');
@@ -373,7 +360,11 @@ searchInput.addEventListener('input', () => {
 });
 
 let spaceDown = false;
-window.addEventListener('keydown', e => { if (e.code === 'Space') { spaceDown = true; e.preventDefault(); } });
+window.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || e.target.matches('input')) return; // in a text box, space types a space
+  spaceDown = true;
+  e.preventDefault();
+});
 window.addEventListener('keyup',   e => { if (e.code === 'Space') spaceDown = false; });
 
 wrap.addEventListener('wheel', e => {
@@ -526,4 +517,3 @@ function _commitTouch() {
 }
 document.addEventListener('touchend',    _commitTouch);
 document.addEventListener('touchcancel', _commitTouch);
-

@@ -17,7 +17,7 @@ wrap.addEventListener('mousemove', e => {
   crosshairG = mk('g', { 'pointer-events': 'none', 'shape-rendering': 'crispEdges' });
   crosshairG.appendChild(mk('line', {
     x1: lineX, y1: 0, x2: lineX, y2: crosshairSvgH,
-    stroke: COLORS.brandRed, 'stroke-width': 1, 'stroke-opacity': 1
+    stroke: COLORS.brandRed, 'stroke-width': 1
   }));
   if (evGRef) tlSvg.insertBefore(crosshairG, evGRef);
 
@@ -27,17 +27,16 @@ wrap.addEventListener('mousemove', e => {
   const lw     = crosshairLabel.offsetWidth;
   const labelX = (e.clientX + 8 + lw > rect.right) ? e.clientX - lw - 8 : e.clientX + 8;
   crosshairLabel.style.left = labelX + 'px';
-  crosshairLabel.style.top  = (rect.top + 12) + 'px'; // same 12px as below the menu's List button (#sidebar-file-section padding)
+  crosshairLabel.style.top  = (rect.top + 12) + 'px'; // same 12px as below the menu's List button
 });
 wrap.addEventListener('mouseleave', hideCrosshair);
 
 window.addEventListener('resize', () => { if (events.length) redraw(); });
-
 window.addEventListener('focus',  () => { if (events.length) redraw(); });
 
 // ── Sidebar resize handle ──────────────────────────────────────────────────
 {
-  const SIDEBAR_MIN_W = 180; // narrowest the menu can be dragged (was 120)
+  const SIDEBAR_MIN_W = 180; // narrowest the menu can be dragged
   const resizer = document.getElementById('sidebar-resizer');
   const sidebar = document.getElementById('sidebar');
   let resizing = false, startX = 0, startW = 0;
@@ -47,7 +46,6 @@ window.addEventListener('focus',  () => { if (events.length) redraw(); });
     startX = e.clientX;
     startW = sidebar.offsetWidth;
     if (!sidebar._fullWidth) sidebar._fullWidth = startW; // the menu's normal width is the most it can be dragged to
-    resizer.classList.add('dragging');
     document.body.style.cursor    = 'col-resize';
     document.body.style.userSelect = 'none';
     e.preventDefault();
@@ -63,7 +61,6 @@ window.addEventListener('focus',  () => { if (events.length) redraw(); });
   document.addEventListener('mouseup', () => {
     if (!resizing) return;
     resizing = false;
-    resizer.classList.remove('dragging');
     document.body.style.cursor    = '';
     document.body.style.userSelect = '';
     if (events.length) redraw();
@@ -71,8 +68,6 @@ window.addEventListener('focus',  () => { if (events.length) redraw(); });
 }
 
 // ── Auto-load ─────────────────────────────────────────────────────────────
-// Always loads from DATA_SOURCE_URL (data-loaders.js). Progress and errors
-// are shown in the sidebar "Data" line and in the empty-state message.
 (async () => {
   if (isGDocUrl(DATA_SOURCE_URL)) await loadFromGDoc(DATA_SOURCE_URL);
   else                            await loadFromGSheet(DATA_SOURCE_URL);
@@ -145,14 +140,11 @@ document.getElementById('export-go').addEventListener('click', () => {
   const svgString = buildExportSVG(y1, y2);
   const html = `<!DOCTYPE html><html><head>
   <title>AbTeC-Timeline-Visual-${y1}-${y2}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     @page {
       size: 11in 8.5in;
-      margin-top: 0.75in;
-      margin-right: 0.75in;
-      margin-bottom: 0.75in;
-      margin-left: 0.75in;
+      margin: 0.75in;
     }
     body  { margin: 0; background: ${COLORS.lightGray}; }
     svg   { display: block; width: 100%; height: auto; }
@@ -197,11 +189,9 @@ function buildExportSVG(y1, y2) {
   const exportScale   = (EXPORT_W - EXPORT_LABEL_W) / Math.max(exportEndTs - exportStartTs, 86400000);
   const eTsToX = ts => (ts - exportStartTs) * exportScale + EXPORT_LABEL_W;
 
-  // Same filter logic as redraw() — via shared isEventVisible()
   const visEvs    = events.filter(isEventVisible);
   const visGroups = visibleGroups(visEvs);
 
-  // Group Y positions (same logic as redraw)
   const expGroupY = {};
   let expCurY = 0;
   for (const g of visGroups) {
@@ -229,13 +219,11 @@ function buildExportSVG(y1, y2) {
 
   // Title bar
   const titleText = document.getElementById('sidebar-title-text').textContent;
-  svg.appendChild(mk('rect', { x: 0, y: 0, width: EXPORT_W, height: TITLE_H, fill: COLORS.lightGray }));
   svg.appendChild(svgTxt(EXPORT_LABEL_W + 6, TITLE_H - 7, titleText, {
-    fill: COLORS.red, 'font-size': 14, 'font-weight': '700', 'letter-spacing': '0.04em' // same red as the on-screen title
+    fill: COLORS.red, 'font-size': 14, 'font-weight': '700', 'letter-spacing': '0.04em'
   }));
 
   // Header (top axis)
-  svg.appendChild(mk('rect', { x: 0, y: TITLE_H, width: EXPORT_W, height: EXPORT_HDR_H, fill: COLORS.lightGray }));
   svg.appendChild(mk('line', {
     x1: 0, y1: TITLE_H + EXPORT_HDR_H, x2: EXPORT_W, y2: TITLE_H + EXPORT_HDR_H,
     stroke: COLORS.midGray, 'stroke-width': 1
@@ -250,16 +238,16 @@ function buildExportSVG(y1, y2) {
   drawExportMonthAxis(svg, eTsToX, exportStartTs, exportEndTs,
     EXPORT_W, EXPORT_LABEL_W, TITLE_H, EXPORT_HDR_H, false, 'expCpHdr');
 
-  // Row backgrounds + dividers (no vertical year lines, matching the screen)
+  // Row backgrounds + dividers (see rendering.js)
   const bgG = mk('g', { 'clip-path': 'url(#expCpContent)' });
-  visGroups.forEach((g, i) => {
+  visGroups.forEach(g => {
     const y  = contentOffY + expGroupY[g];
     const rh = rowHeights[g] || ROW_H;
     bgG.appendChild(mk('rect', {
       x: EXPORT_LABEL_W, y, width: EXPORT_W - EXPORT_LABEL_W, height: rh,
       fill: COLORS.lightGray
     }));
-    bgG.appendChild(mk('rect', { // row divider, matches the label column line (see rendering.js)
+    bgG.appendChild(mk('rect', {
       x: EXPORT_LABEL_W, y: y + rh - 0.25, width: EXPORT_W - EXPORT_LABEL_W, height: 0.25, fill: COLORS.midGray
     }));
   });
@@ -271,7 +259,7 @@ function buildExportSVG(y1, y2) {
     const tG = mk('g', { 'clip-path': 'url(#expCpContent)' });
     tG.appendChild(mk('line', {
       x1: todayX, y1: contentOffY, x2: todayX, y2: contentOffY + contentH,
-      stroke: COLORS.midGray, 'stroke-width': 2, 'stroke-dasharray': '4 3' /* today: dotted, 2px, medium grey */
+      stroke: COLORS.midGray, 'stroke-width': 2, 'stroke-dasharray': '4 3'
     }));
     const ta = 5;
     tG.appendChild(mk('polygon', {
@@ -284,7 +272,6 @@ function buildExportSVG(y1, y2) {
   // Events
   const evG = mk('g', { 'clip-path': 'url(#expCpContent)' });
   for (const ev of visEvs) {
-    if (expGroupY[ev.group] === undefined) continue;
     const rY     = contentOffY + expGroupY[ev.group];
     const x1     = eTsToX(ev.startTs);
     const x2     = eTsToX(ev.endTs);
@@ -298,7 +285,7 @@ function buildExportSVG(y1, y2) {
     if (barW > 18) {
       const lx    = Math.max(x1 + 4, EXPORT_LABEL_W + 2);
       const avail = barW - (lx - x1) - 4;
-      const maxCh = Math.max(0, Math.floor(avail / 6.5)); // heuristic: ~6.5px/char (no DOM for getComputedTextLength in export)
+      const maxCh = Math.max(0, Math.floor(avail / 6.5)); // estimate: 6.5px per letter
       if (maxCh > 1) {
         const label = ev.headline.length > maxCh ? ev.headline.slice(0, maxCh - 1) + '…' : ev.headline;
         evG.appendChild(svgTxt(lx, barTop + BAR_H / 2 + 4, label, {
@@ -318,7 +305,7 @@ function buildExportSVG(y1, y2) {
     x1: EXPORT_LABEL_W, y1: contentOffY, x2: EXPORT_LABEL_W, y2: contentOffY + contentH,
     stroke: COLORS.midGray, 'stroke-width': 1
   }));
-  visGroups.forEach((g, i) => {
+  visGroups.forEach(g => {
     const y  = contentOffY + expGroupY[g];
     const rh = rowHeights[g] || ROW_H;
     lblG.appendChild(mk('rect', {
@@ -365,27 +352,14 @@ function drawExportMonthAxis(svgEl, eTsToX, startTs, endTs, W, LW, axisY, axisH,
     const isJuly  = mo === 6;
     const isQuart = mo === 3 || mo === 9;
     const tickLen = isJan ? 16 : isJuly ? 10 : isQuart ? 7 : 4;
-    const stroke  = COLORS.midGray;
 
     if (x >= LW - 1 && x <= W + 1) {
-      if (fromBottom) {
-        if (mo % tickStep === 0) g.appendChild(mk('line', { x1: x, y1: axisY, x2: x, y2: axisY + tickLen, stroke, 'stroke-width': TICK_W }));
-        if (isJan) {
-          g.appendChild(svgTxt(x + 3, axisY + tickLen + 10, String(d.getFullYear()), {
-            fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '600'
-          }));
-        }
-      } else {
-        if (mo % tickStep === 0) g.appendChild(mk('line', { x1: x, y1: axisY + axisH - tickLen, x2: x, y2: axisY + axisH, stroke, 'stroke-width': TICK_W }));
-        if (isJan) {
-          g.appendChild(svgTxt(x + 3, axisY + axisH - tickLen - 3, String(d.getFullYear()), {
-            fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '600'
-          }));
-        }
-      }
+      const tickY = axisY + (fromBottom ? 0 : axisH - tickLen);
+      const textY = fromBottom ? tickY + tickLen + 10 : tickY - 3;
+      if (mo % tickStep === 0) g.appendChild(mk('line', { x1: x, y1: tickY, x2: x, y2: tickY + tickLen, stroke: COLORS.midGray, 'stroke-width': TICK_W }));
+      if (isJan) g.appendChild(svgTxt(x + 3, textY, String(d.getFullYear()), { fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '600' }));
     }
     d.setMonth(d.getMonth() + 1);
   }
   svgEl.appendChild(g);
 }
-

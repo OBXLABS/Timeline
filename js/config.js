@@ -1,20 +1,20 @@
 // ── Layout constants ─────────────────────────────────────────────────────
-let LABEL_W    = 150;   // group label column width
+let LABEL_W     = 150;  // category column width
 function computeLabelW() {
   if (window.innerWidth < 480) return 90;
   if (window.innerWidth < 768) return 110;
   return 150;
 }
-const HDR_H      = 59;    // time axis header height (+ 1px border = 60px box, see #tl-header)
-const BTM_H      = 59;    // bottom axis height (+ 1px border = 60px box, see #tl-bottom)
-let AXIS_START = new Date(2012, 0, 1).getTime(); // updated to earliest event's year on load
-const ROW_H   = 64;    // minimum group row height
-const BAR_H   = 28;    // event bar height
-const BAR_Y   = (ROW_H - BAR_H) / 2;
-const LANE_H  = BAR_H + 8;  // height per lane
-const LANE_PAD = 10;          // top/bottom padding within a row
-const NS      = 'http://www.w3.org/2000/svg';
+const HDR_H    = 59;    // top axis height (+ 1px border = 60px)
+const BTM_H    = 59;    // bottom axis height (+ 1px border = 60px)
+let AXIS_START;         // Jan 1 of the earliest event's year; set in parse()
+const ROW_H    = 64;    // minimum row height
+const BAR_H    = 28;    // event bar height
+const LANE_H   = BAR_H + 8; // height per lane
+const LANE_PAD = 10;    // top/bottom padding within a row
+const NS       = 'http://www.w3.org/2000/svg';
 
+// Event colours, given to the categories in order
 const PALETTE = [
   '#0B3FAC','#F47D20','#FBB03B','#FD1901',
   '#00AEEF','#EC288F','#22C55E','#673091',
@@ -32,37 +32,25 @@ let groupVis  = new Set();
 let orgVis    = new Set();
 let programVis = new Set();
 let projVis   = new Set();
-let categoryGroups = [];          // [{ title, items }] — category accordion groups; one entry per source document
-let accordionState = new Map();   // section title → boolean (true = expanded); persists across buildFilters() calls
-let dimLabels = { orgs: 'Group', programs: 'Program', projects: 'Projects' }; // renamed per format
-let VIEW_MODE       = 'sections'; // 'sections' | 'themes'
-let hasEnrichedData = false;
-let themeRows       = [];         // all themes sorted by event-count desc
-let themeColor      = {};         // theme → hex color
-let themeVis        = new Set();  // visible themes (filter)
-let themeRowH       = {};         // theme → row height px
-let themeY          = {};         // theme → cumulative Y (built in redraw)
-let themeLaneCounts = {};         // theme → lane count
-let themeLanes      = {};         // theme → { evId → lane index }
-let programGroups  = []; // [{ label, items }] — sub-groups within Funding Agency; CV only
-const hasFineMouse = () => window.matchMedia('(pointer: fine)').matches; // true on mouse/trackpad, false on touch
+let categoryGroups = [];          // [{ title, items, subGroups }] — category filter sections
+let accordionState = new Map();   // section title → open?
+let dimLabels = { orgs: 'Group', programs: 'Program', projects: 'Projects' };
+let programGroups = [];           // [{ label, items }] — sub-groups within Funding Agency (CV only)
+const hasFineMouse = () => window.matchMedia('(pointer: fine)').matches; // mouse or trackpad
 let minTs, maxTs;
 let laneMinEffMs = 86400000; // min effective event width used for lane stacking; set in parse()
-let laneCounts = {};   // group -> number of lanes needed
 let rowHeights = {};   // group -> row height in px
-let groupY     = {};   // group -> cumulative Y offset (updated each redraw)
-let scale     = 1e-8;   // pixels per millisecond
-let panX      = 0;
-let dragging  = false;
+let groupY     = {};   // group -> row's Y offset (updated each redraw)
+let scale      = 1e-8;   // pixels per millisecond
+let panX       = 0;
+let dragging   = false;
 let dragStartX, dragStartPan, dragStartY, dragStartScrollTop;
 let crosshairG = null, evGRef = null, crosshairSvgH = 0;
 
-// ── Opt: render caches ────────────────────────────────────────────────────
-let _rafPending  = false;              // RAF gate: at most one redraw per animation frame
-let _visEvsDirty = true;               // true → recompute visEvs on next redraw
-let _visEvsCache = [];                 // cached result of events.filter(isEventVisible)
-let _tickCacheKey = '';                // last tick config key (level|minTs|maxTs)
-let _tickCache    = null;              // { majDates, minDates }
+// ── Render caches ─────────────────────────────────────────────────────────
+let _rafPending  = false; // at most one redraw per animation frame
+let _visEvsDirty = true;  // true → recompute _visEvsCache on next redraw
+let _visEvsCache = [];    // events.filter(isEventVisible)
 
 // ── DOM refs ─────────────────────────────────────────────────────────────
 const wrap     = document.getElementById('tl-wrap');
@@ -73,9 +61,10 @@ const filDiv   = document.getElementById('filters');
 const cntEl    = Object.assign(document.createElement('div'), { id: 'event-count' });
 const tooltip  = document.getElementById('tooltip');
 
+// ── Event hover box ───────────────────────────────────────────────────────
 let _hideTimer = null;
 function _cancelHide() { if (_hideTimer) { clearTimeout(_hideTimer); _hideTimer = null; } }
-function _scheduleHide() { _hideTimer = setTimeout(() => { tooltip.style.display = 'none'; _hideTimer = null; }, 180); }
+function hideTooltip()   { _hideTimer = setTimeout(() => { tooltip.style.display = 'none'; _hideTimer = null; }, 180); }
 
 // Shrink the hover box to its longest line of text (CSS alone leaves it at max-width as soon as text wraps).
 function fitTooltipWidth() {
@@ -110,8 +99,6 @@ function showTooltip(ev, x, y, color) {
   tooltip.style.left = (x + 14 + tw > window.innerWidth ? x - tw - 10 : x + 14) + 'px';
   tooltip.style.top  = (y + 14 + th > window.innerHeight ? y - th - 6  : y + 14) + 'px';
 }
-function hideTooltip() { _scheduleHide(); }
 
 tooltip.addEventListener('mouseenter', _cancelHide);
-tooltip.addEventListener('mouseleave', _scheduleHide);
-
+tooltip.addEventListener('mouseleave', hideTooltip);

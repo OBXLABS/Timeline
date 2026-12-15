@@ -20,4 +20,3 @@ document.getElementById('mob-zoomin') .addEventListener('click', doZoomIn);
 document.getElementById('mob-zoomout').addEventListener('click', doZoomOut);
 document.getElementById('mob-fit')    .addEventListener('click', fitAll);
 document.getElementById('mob-today')  .addEventListener('click', doToday);
-
