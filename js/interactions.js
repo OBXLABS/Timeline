@@ -103,11 +103,11 @@ async function renderMedia(ev, container) {
       const imgUrl = data.media_url || data.thumbnail_url;
       const imgHtml = imgUrl
         ? `<img src="${imgUrl}" alt="${data.title || ''}">`
-        : `<a href="${flickrUrl}" target="_blank" style="color:${COLORS.indigo}">View photo ↗</a>`;
+        : `<a class="d-photo-link" href="${flickrUrl}" target="_blank">View photo</a>`;
       container.innerHTML = imgHtml + metaHtml(ev.mediaCaption, data.author_name);
     } catch {
       if (activeDrawerId === targetId)
-        container.innerHTML = `<a href="${flickrUrl}" target="_blank" style="color:${COLORS.indigo}">View photo ↗</a>${metaHtml(ev.mediaCaption)}`;
+        container.innerHTML = `<a class="d-photo-link" href="${flickrUrl}" target="_blank">View photo</a>${metaHtml(ev.mediaCaption)}`;
     }
     return;
   }

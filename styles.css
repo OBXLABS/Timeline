@@ -39,7 +39,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 
 /* ── Export & Search ── */
 #sidebar-file-section { flex-shrink: 0; padding: 12px; background: #F79520; border-radius: 20px 20px 0 0; }
-#sidebar-file-section .sb-btn { height: 25px; padding-top: 0; padding-bottom: 0; }
+#sidebar-file-section .sb-btn { height: 25px; font-size: 12px; padding-top: 0; padding-bottom: 0; }
 #sidebar-file-section .tb-btn { border-color: var(--color-light-gray); }
 #sidebar-file-section .tb-btn:hover, #sidebar-file-section .tb-btn:active { border-color: var(--color-border); }
 .sf-section-label {
@@ -50,7 +50,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 .print-btns { display: flex; gap: 6px; }
 .sb-btn { flex: 1; padding: 5px 4px; font-size: 12px; }
 #search-box { padding: 10px 12px; flex-shrink: 0; border-bottom: 1px solid var(--color-border); }
-#search-input { display: block; width: 100%; height: 25px; background: var(--color-light-gray); border: 1px solid var(--color-border); border-radius: var(--radius-btn); color: var(--color-text); font-size: 12px; padding: 0 12px; outline: none; margin-bottom: 5px; }
+#search-input { display: block; width: 100%; height: 25px; background: var(--color-light-gray); border: 1px solid var(--color-border); border-radius: var(--radius-btn); color: var(--color-text); font-size: 11px; font-weight: 500; padding: 0 12px; outline: none; margin-bottom: 5px; }
 #search-input:focus { border-color: var(--color-text); outline: none; }
 #search-input::placeholder { color: var(--color-border); font-size: 12px; font-weight: 700; font-style: italic; }
 /* Row under the search box: "Abs / Rel" on the left, "◀ ▶ 1 / 639" on the right. Medium grey; dark when hovered or selected. */
@@ -126,7 +126,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 #tl-svg { display: block; }
 
 /* ── Empty State ── */
-#empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 14px; pointer-events: none; }
+#empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 11px; font-weight: 500; pointer-events: none; }
 
 /* ── Event Panel ── */
 #drawer {
@@ -173,9 +173,9 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 .d-desc b, .d-desc strong, .tt-desc b, .tt-desc strong { font-weight: inherit; } /* names marked bold in the sheet */
 .d-desc a { color: var(--color-accent); text-decoration: underline; }
 .d-more { margin-top: 17px; }
-/* "More Info": same style as the menu's Fit / Today buttons */
-.d-more a { display: inline-block; height: 25px; min-width: calc((var(--menu-width) - 92px) / 2); /* width of Fit / Today */ max-width: 100%; padding: 0 14px; text-align: center; line-height: 22px; font-size: 12px; font-weight: 700; color: var(--color-text); text-decoration: none; background: var(--color-light-gray); border: 1px solid var(--color-border); border-radius: var(--radius-btn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.d-more a:hover { background: var(--color-border); }
+/* "More Info", and "View photo" when a Flickr photo can't load: same style as the menu's Fit / Today buttons */
+.d-more a, .d-photo-link { display: inline-block; height: 25px; min-width: calc((var(--menu-width) - 92px) / 2); /* width of Fit / Today */ max-width: 100%; padding: 0 14px; text-align: center; line-height: 22px; font-size: 12px; font-weight: 700; color: var(--color-text); text-decoration: none; background: var(--color-light-gray); border: 1px solid var(--color-border); border-radius: var(--radius-btn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-more a:hover, .d-photo-link:hover { background: var(--color-border); }
 .d-team, .d-funders { margin-top: 17px; font-size: 14px; font-weight: 500; }
 .d-team h3, .d-funders h3 { font-size: 14px; font-weight: 700; margin: 0 0 4px; }
 .d-team-group { margin-bottom: 10px; }
@@ -199,12 +199,21 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 /* ── Export Modal ── */
 #export-modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 200; align-items: center; justify-content: center; }
 #export-modal-bg.open { display: flex; }
-#export-modal { background: var(--color-light-gray); border: 1px solid var(--color-border); border-radius: 10px; padding: 20px 24px; max-width: 340px; width: calc(100% - 40px); box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
-#export-modal h2 { font-size: 16px; margin-bottom: 16px; }
-.export-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.export-row label { font-size: 13px; min-width: 80px; }
-.export-row input[type=number] { background: var(--color-light-gray); border: 1px solid var(--color-border); color: var(--color-text); padding: 5px 8px; border-radius: 5px; font-size: 14px; width: 90px; }
-.export-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+#export-modal { width: 260px; background: var(--color-light-gray); border: 1px solid var(--color-border); border-radius: 6px; padding: 15px 20px 20px; box-shadow: var(--shadow-float); } /* 15px + the space above the title's letters = 20px */
+#export-modal h2 { font-size: 14px; font-weight: 700; line-height: 1.25; margin-bottom: 16px; } /* 20px below the letters */
+.export-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 14px; font-weight: 500; }
+.export-row label { min-width: 80px; }
+.year-box { position: relative; width: 73px; margin-left: auto; }
+.year-box input { display: block; width: 100%; height: 25px; padding: 0 0 0 14px; background: var(--color-light-gray); border: 1px solid var(--color-border); border-radius: var(--radius-btn); color: var(--color-text); font-size: 12px; font-weight: 500; appearance: textfield; -moz-appearance: textfield; outline: none; }
+.year-box input:focus { border-color: var(--color-brand-red); }
+.year-box input::-webkit-inner-spin-button, .year-box input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; } /* replaced by ▲ ▼ */
+.year-up, .year-down { position: absolute; right: 8px; width: 18px; height: 50%; background: none; border: none; font-size: 7px; color: var(--color-border); cursor: pointer; }
+.year-up { top: 0; padding-top: 3px; }
+.year-down { bottom: 0; padding-bottom: 3px; }
+.year-up:hover, .year-down:hover { color: var(--color-text); }
+.export-btns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 20px; }
+.export-btns .tb-btn { height: 25px; padding: 0 14px; font-size: 12px; }
+#export-go:hover, #export-go:active, #export-go:focus-visible { background: var(--color-brand-red); border-color: var(--color-brand-red); color: var(--color-light-gray); outline: none; } /* like Return to AbTeC */
 
 /* ── Date Box on the Hover Line ── */
 #crosshair-label {
@@ -246,7 +255,11 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
   #sidebar .tb-btn:active { background: var(--color-border); color: var(--color-text); }
   /* Event Panel Arrows & ✕ (same touch size as the menu's search arrows) */
   #drawer-prev, #drawer-next, #drawer-x { min-width: 44px; min-height: 44px; padding: 0; margin: 0; }
-  .d-more a { height: 44px; line-height: 42px; padding: 0 14px; font-size: 15px; } /* same touch size as the menu's buttons */
+  .d-more a, .d-photo-link { height: 44px; line-height: 42px; padding: 0 14px; font-size: 15px; } /* same touch size as the menu's buttons */
+  .export-btns .tb-btn { height: 44px; font-size: 15px; }
+  .year-box input { height: 44px; font-size: 16px; }
+  .year-box { width: 86px; }
+  .year-up, .year-down { right: 4px; width: 30px; font-size: 9px; }
   /* ── Text Inputs ── */
   #search-input { min-height: 44px; font-size: 16px; padding: 0 12px; border-radius: var(--radius-btn); }
   /* ── Search Nav ── */
