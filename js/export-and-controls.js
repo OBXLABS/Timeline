@@ -143,229 +143,76 @@ document.getElementById('export-go').addEventListener('click', () => {
   const y2 = parseInt(document.getElementById('export-y2').value, 10);
   if (!y1 || !y2 || y2 < y1) { alert('Please enter a valid year range.'); return; }
   exportModalBg.classList.remove('open');
-  const svgString = buildExportSVG(y1, y2);
-  const html = `<!DOCTYPE html><html><head>
+  const win = window.open('', '_blank');
+  if (!win) { alert('Please allow pop-ups for this page to export PDF.'); return; }
+  win.document.write(`<!DOCTYPE html><html><head>
+  <meta charset="UTF-8">
   <title>AbTeC-Timeline-Visual-${y1}-${y2}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    @page {
-      size: 11in 8.5in;
-      margin: 0.75in;
-    }
+    @page { size: 11in 8.5in; margin: 0.75in; }
     body  { margin: 0; background: ${COLORS.lightGray}; }
     svg   { display: block; width: 100%; height: auto; }
     #print-btn {
-      position: fixed; top: 8px; right: 8px;
-      background: ${COLORS.indigo}; color: #fff;
-      border: none; padding: 8px 18px;
-      border-radius: 28px; cursor: pointer;
-      font-size: 14px; font-weight: 700; font-family: Mulish, system-ui, sans-serif;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.4); z-index: 999;
+      position: fixed; top: 20px; right: 20px; height: 25px; padding: 0 14px;
+      background: ${COLORS.lightGray}; color: ${COLORS.darkGray}; border: 1px solid ${COLORS.midGray}; border-radius: 28px;
+      font: 700 12px Mulish, system-ui, sans-serif; cursor: pointer;
     }
-    #print-btn:hover { background: #4f46e5; }
-    @media print { #print-btn { display: none !important; } }
+    #print-btn:hover { background: ${COLORS.brandRed}; border-color: ${COLORS.brandRed}; color: ${COLORS.lightGray}; }
+    @media print { #print-btn { display: none; } }
   </style>
 </head><body>
-  <button id="print-btn">Print / Save as PDF</button>
-  ${svgString}
+  <button id="print-btn" onclick="window.print()">Print / Save as PDF</button>
+  ${buildExportSVG(y1, y2)}
   <script>
-    document.getElementById('print-btn').addEventListener('click', function() {
-      window.print();
-    });
     window.onload = function() { document.fonts.ready.then(function() { window.print(); }); }; // wait for Mulish so the PDF isn't printed in a fallback font
     window.onafterprint = function() { window.close(); };
   <\/script>
-</body></html>`;
-  const blob = new Blob([html], { type: 'text/html' });
-  const blobUrl = URL.createObjectURL(blob);
-  const win = window.open(blobUrl, '_blank');
-  if (!win) { URL.revokeObjectURL(blobUrl); alert('Please allow pop-ups for this page to export PDF.'); return; }
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+</body></html>`);
+  win.document.close();
 });
 
+// The PDF is drawn by the same functions as the screen (rendering.js), zoomed to the chosen years
 function buildExportSVG(y1, y2) {
-  const EXPORT_W       = 1100;
-  const EXPORT_LABEL_W = 150;
-  const EXPORT_HDR_H   = 36;
-  const EXPORT_BTM_H   = 32;
-  const TITLE_H        = 28;
+  const W       = 1100;
+  const startTs = new Date(y1, 0, 1).getTime();
+  const endTs   = new Date(y2 + 1, 0, 1).getTime();
+  const svg     = mk('svg', { xmlns: NS });
+  const part    = y => svg.appendChild(mk('g', { transform: `translate(0 ${y})` }));
+  const line    = y => svg.appendChild(mk('rect', { x: 0, y, width: W, height: 1, fill: COLORS.midGray }));
 
-  const exportStartTs = new Date(y1, 0, 1).getTime();
-  const exportEndTs   = new Date(y2, 11, 31).getTime();
-  const exportScale   = (EXPORT_W - EXPORT_LABEL_W) / Math.max(exportEndTs - exportStartTs, 86400000);
-  const eTsToX = ts => (ts - exportStartTs) * exportScale + EXPORT_LABEL_W;
+  const screen = { LABEL_W, scale, panX, searchQuery };
+  LABEL_W     = 150;
+  scale       = (W - LABEL_W) / (endTs - startTs);
+  panX        = -(startTs - minTs) * scale;
+  searchQuery = ''; // don't fade the events that don't match the search
+
+  // Logo followed by TIMELINE, in a bar as high as the time axis
+  const logo   = document.getElementById('sidebar-logo');
+  const logoH  = 30, logoW = logoH * logo.naturalWidth / logo.naturalHeight;
+  const titleH = HDR_H;
+  const logoY  = (titleH - logoH) / 2;
 
   const visEvs    = events.filter(isEventVisible);
   const visGroups = visibleGroups(visEvs);
+  const H         = layoutRows(visGroups);
+  const rowsY     = titleH + 1 + HDR_H + 1;
+  const totalH    = rowsY + H + 1 + BTM_H + 1;
 
-  const expGroupY = {};
-  let expCurY = 0;
-  for (const g of visGroups) {
-    expGroupY[g] = expCurY;
-    expCurY += rowHeights[g] || ROW_H;
-  }
-  const contentH    = expCurY;
-  const contentOffY = TITLE_H + EXPORT_HDR_H;
-  const totalH      = contentOffY + contentH + EXPORT_BTM_H;
-
-  const svg = mk('svg', { xmlns: NS, width: EXPORT_W, height: totalH, viewBox: `0 0 ${EXPORT_W} ${totalH}` });
-
-  // Defs: clip for content area
-  const defs = mk('defs');
-  const cpContent = mk('clipPath', { id: 'expCpContent' });
-  cpContent.appendChild(mk('rect', {
-    x: EXPORT_LABEL_W, y: contentOffY,
-    width: EXPORT_W - EXPORT_LABEL_W, height: contentH
+  svg.setAttribute('viewBox', `0 0 ${W} ${totalH}`);
+  svg.appendChild(mk('rect', { x: 0, y: 0, width: W, height: totalH, fill: COLORS.lightGray }));
+  svg.appendChild(mk('image', { href: logo.src, x: 12, y: logoY, width: logoW, height: logoH }));
+  svg.appendChild(svgTxt(12 + logoW + 8, logoY + logoH, 'TIMELINE', { // standing on the logo's bottom edge
+    fill: COLORS.brandRed, 'font-size': 12, 'font-weight': '700', 'letter-spacing': '0.02em'
   }));
-  defs.appendChild(cpContent);
-  svg.appendChild(defs);
+  line(titleH);
+  drawTopAxis(part(titleH + 1), W, startTs, endTs);
+  line(rowsY - 1);
+  drawRows(part(rowsY), W, H, visGroups, visEvs);
+  line(rowsY + H);
+  drawBottomAxis(part(rowsY + H + 1), W, startTs, endTs);
+  line(totalH - 1);
 
-  // Background
-  svg.appendChild(mk('rect', { x: 0, y: 0, width: EXPORT_W, height: totalH, fill: COLORS.lightGray }));
-
-  // Title bar
-  const titleText = document.getElementById('sidebar-title-text').textContent;
-  svg.appendChild(svgTxt(EXPORT_LABEL_W + 6, TITLE_H - 7, titleText, {
-    fill: COLORS.red, 'font-size': 14, 'font-weight': '700', 'letter-spacing': '0.04em'
-  }));
-
-  // Header (top axis)
-  svg.appendChild(mk('line', {
-    x1: 0, y1: TITLE_H + EXPORT_HDR_H, x2: EXPORT_W, y2: TITLE_H + EXPORT_HDR_H,
-    stroke: COLORS.midGray, 'stroke-width': 1
-  }));
-  svg.appendChild(mk('line', {
-    x1: EXPORT_LABEL_W, y1: TITLE_H, x2: EXPORT_LABEL_W, y2: TITLE_H + EXPORT_HDR_H,
-    stroke: COLORS.midGray, 'stroke-width': 1
-  }));
-  svg.appendChild(svgTxt(12, TITLE_H + EXPORT_HDR_H / 2 + 4, 'CATEGORY', {
-    fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '700', 'letter-spacing': '0.08em'
-  }));
-  drawExportMonthAxis(svg, eTsToX, exportStartTs, exportEndTs,
-    EXPORT_W, EXPORT_LABEL_W, TITLE_H, EXPORT_HDR_H, false, 'expCpHdr');
-
-  // Row backgrounds + dividers (see rendering.js)
-  const bgG = mk('g', { 'clip-path': 'url(#expCpContent)' });
-  visGroups.forEach(g => {
-    const y  = contentOffY + expGroupY[g];
-    const rh = rowHeights[g] || ROW_H;
-    bgG.appendChild(mk('rect', {
-      x: EXPORT_LABEL_W, y, width: EXPORT_W - EXPORT_LABEL_W, height: rh,
-      fill: COLORS.lightGray
-    }));
-    bgG.appendChild(mk('rect', {
-      x: EXPORT_LABEL_W, y: y + rh - 0.25, width: EXPORT_W - EXPORT_LABEL_W, height: 0.25, fill: COLORS.midGray
-    }));
-  });
-  svg.appendChild(bgG);
-
-  // Today marker
-  const todayX = eTsToX(Date.now());
-  if (todayX >= EXPORT_LABEL_W && todayX <= EXPORT_W) {
-    const tG = mk('g', { 'clip-path': 'url(#expCpContent)' });
-    tG.appendChild(mk('line', {
-      x1: todayX, y1: contentOffY, x2: todayX, y2: contentOffY + contentH,
-      stroke: COLORS.midGray, 'stroke-width': 2, 'stroke-dasharray': '4 3'
-    }));
-    const ta = 5;
-    tG.appendChild(mk('polygon', {
-      points: `${todayX - ta},${contentOffY} ${todayX + ta},${contentOffY} ${todayX},${contentOffY + ta * 1.6}`,
-      fill: COLORS.midGray
-    }));
-    svg.appendChild(tG);
-  }
-
-  // Events
-  const evG = mk('g', { 'clip-path': 'url(#expCpContent)' });
-  for (const ev of visEvs) {
-    const rY     = contentOffY + expGroupY[ev.group];
-    const x1     = eTsToX(ev.startTs);
-    const x2     = eTsToX(ev.endTs);
-    const barW   = Math.max(x2 - x1, 4);
-    const barTop = rY + LANE_PAD + (ev.lane || 0) * LANE_H;
-    const color  = groupColor[ev.group];
-    evG.appendChild(mk('rect', {
-      x: x1, y: barTop, width: barW, height: BAR_H,
-      fill: color, rx: 3, opacity: 0.85
-    }));
-    if (barW > 18) {
-      const lx    = Math.max(x1 + 4, EXPORT_LABEL_W + 2);
-      const avail = barW - (lx - x1) - 4;
-      const maxCh = Math.max(0, Math.floor(avail / 6.5)); // estimate: 6.5px per letter
-      if (maxCh > 1) {
-        const label = ev.headline.length > maxCh ? ev.headline.slice(0, maxCh - 1) + '…' : ev.headline;
-        evG.appendChild(svgTxt(lx, barTop + BAR_H / 2 + 4, label, {
-          fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '500'
-        }));
-      }
-    }
-  }
-  svg.appendChild(evG);
-
-  // Label column (always on top of events)
-  const lblG = mk('g');
-  lblG.appendChild(mk('rect', {
-    x: 0, y: contentOffY, width: EXPORT_LABEL_W, height: contentH, fill: COLORS.lightGray
-  }));
-  lblG.appendChild(mk('line', {
-    x1: EXPORT_LABEL_W, y1: contentOffY, x2: EXPORT_LABEL_W, y2: contentOffY + contentH,
-    stroke: COLORS.midGray, 'stroke-width': 1
-  }));
-  visGroups.forEach(g => {
-    const y  = contentOffY + expGroupY[g];
-    const rh = rowHeights[g] || ROW_H;
-    lblG.appendChild(mk('rect', {
-      x: 0, y, width: EXPORT_LABEL_W, height: rh,
-      fill: COLORS.lightGray
-    }));
-    lblG.appendChild(mk('line', {
-      x1: 0, y1: y + rh, x2: EXPORT_LABEL_W, y2: y + rh,
-      stroke: COLORS.midGray, 'stroke-width': 0.5
-    }));
-    lblG.appendChild(svgWrappedLabel(12, y + rh / 2, g, 17, { fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '500' }));
-  });
-  svg.appendChild(lblG);
-
-  // Bottom axis
-  const btmY = contentOffY + contentH;
-  svg.appendChild(mk('rect', { x: 0, y: btmY, width: EXPORT_W, height: EXPORT_BTM_H, fill: COLORS.lightGray }));
-  svg.appendChild(mk('line', {
-    x1: 0, y1: btmY, x2: EXPORT_W, y2: btmY, stroke: COLORS.midGray, 'stroke-width': 1
-  }));
-  drawExportMonthAxis(svg, eTsToX, exportStartTs, exportEndTs,
-    EXPORT_W, EXPORT_LABEL_W, btmY, EXPORT_BTM_H, true, 'expCpBtm');
-
+  ({ LABEL_W, scale, panX, searchQuery } = screen);
   return new XMLSerializer().serializeToString(svg);
-}
-
-function drawExportMonthAxis(svgEl, eTsToX, startTs, endTs, W, LW, axisY, axisH, fromBottom, cpId) {
-  const defs = mk('defs');
-  const cp   = mk('clipPath', { id: cpId });
-  cp.appendChild(mk('rect', { x: LW, y: axisY, width: W - LW, height: axisH }));
-  defs.appendChild(cp);
-  svgEl.appendChild(defs);
-
-  const g = mk('g', { 'clip-path': `url(#${cpId})` });
-  let d = new Date(new Date(startTs).getFullYear(), 0, 1);
-  const endDate = new Date(endTs);
-  endDate.setMonth(endDate.getMonth() + 2);
-  const tickStep = tickMonthStep(eTsToX(startTs + 28 * 86400000) - eTsToX(startTs)); // same 2px tick / 2px gap rule as the screen
-
-  while (d <= endDate) {
-    const x       = eTsToX(d.getTime());
-    const mo      = d.getMonth();
-    const isJan   = mo === 0;
-    const isJuly  = mo === 6;
-    const isQuart = mo === 3 || mo === 9;
-    const tickLen = isJan ? 16 : isJuly ? 10 : isQuart ? 7 : 4;
-
-    if (x >= LW - 1 && x <= W + 1) {
-      const tickY = axisY + (fromBottom ? 0 : axisH - tickLen);
-      const textY = fromBottom ? tickY + tickLen + 10 : tickY - 3;
-      if (mo % tickStep === 0) g.appendChild(mk('line', { x1: x, y1: tickY, x2: x, y2: tickY + tickLen, stroke: COLORS.midGray, 'stroke-width': TICK_W }));
-      if (isJan) g.appendChild(svgTxt(x + 3, textY, String(d.getFullYear()), { fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '600' }));
-    }
-    d.setMonth(d.getMonth() + 1);
-  }
-  svgEl.appendChild(g);
 }

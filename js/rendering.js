@@ -107,9 +107,8 @@ function tickMonthStep(pxPerShortMonth) {
 }
 
 // fromBottom=false → top axis, ticks stand on its lower edge; fromBottom=true → bottom axis, ticks hang from its upper edge
-function drawMonthAxis(svgEl, W, axisH, fromBottom, cpId) {
-  const endTs = axisEndTs();
-  const end   = new Date(new Date(endTs).getFullYear() - 1, 11, 1);    // last tick: December of the extra year
+// Ticks run from January of the startTs year up to (not including) endTs
+function drawMonthAxis(svgEl, W, axisH, fromBottom, cpId, startTs = AXIS_START, endTs = axisEndTs()) {
   const defs  = mk('defs');
   const cp    = mk('clipPath', { id: cpId });
   cp.appendChild(mk('rect', { x: LABEL_W, y: 0, width: W - LABEL_W, height: axisH }));
@@ -125,10 +124,10 @@ function drawMonthAxis(svgEl, W, axisH, fromBottom, cpId) {
   const yearStep = ppy >= 40 ? 1 : ppy >= 20 ? 2 : ppy >= 8 ? 5 : 10;
 
   const g = mk('g', { 'clip-path': `url(#${cpId})` });
-  let d = new Date(new Date(AXIS_START).getFullYear(), 0, 1);
+  let d = new Date(new Date(startTs).getFullYear(), 0, 1);
   const tickStep = tickMonthStep(scale * 28 * 86400000);
 
-  while (d <= end) {
+  while (d.getTime() < endTs) {
     const x      = tsToX(d.getTime());
     const mo     = d.getMonth();
     const isJan   = mo === 0;
@@ -240,62 +239,48 @@ function visibleGroups(visEvs) {
   return groups.filter(g => groupVis.has(g) && withEvents.has(g));
 }
 
-// ── Main render ───────────────────────────────────────────────────────────
-function redraw() {
-  if (!events.length) return;
-  LABEL_W = computeLabelW();
+// ── Timeline parts (shared by the screen and the PDF export) ──────────────
+const rowH = g => rowHeights[g] || ROW_H;
 
-  const W = wrap.clientWidth;
-
-  if (_visEvsDirty) { _visEvsCache = events.filter(isEventVisible); _visEvsDirty = false; }
-  const visEvs    = _visEvsCache;
-  const visGroups = visibleGroups(visEvs);
-  const rowH = g => rowHeights[g] || ROW_H;
-
+// Give each category row its Y position; returns the total height
+function layoutRows(visGroups) {
   groupY = {};
   let H = 0;
   for (const g of visGroups) { groupY[g] = H; H += rowH(g); }
+  return H;
+}
 
-  tlSvg.setAttribute('width',  W);
-  tlSvg.setAttribute('height', H);
-  tlSvg.style.display = 'block';
-  emptyEl.style.display = 'none';
-  tlSvg.innerHTML = '';
+// Thin strip between the category column and the timeline
+const columnDivider = h => mk('rect', { x: LABEL_W, y: 0, width: 0.5, height: h, fill: COLORS.midGray });
 
-  // ── Header SVG ────────────────────────────────────────────────────────
-  hdrSvg.setAttribute('width', W);
-  hdrSvg.setAttribute('height', HDR_H);
-  hdrSvg.innerHTML = '';
-  hdrSvg.appendChild(svgTxt(12, HDR_H / 2 + 4, 'CATEGORY', {
+function drawTopAxis(svgEl, W, startTs, endTs) {
+  svgEl.appendChild(svgTxt(12, HDR_H / 2 + 4, 'CATEGORY', {
     fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '800' // same as the menu's filter titles
   }));
-  drawMonthAxis(hdrSvg, W, HDR_H, false, 'cpHdr');
-  // Category | timeline divider: a 0.5px strip right of LABEL_W, i.e. exactly the visible part of the
-  // body's 1px divider (whose left half is covered by the row-label backgrounds), so all three line up
-  hdrSvg.appendChild(mk('rect', { x: LABEL_W, y: 0, width: 0.5, height: HDR_H, fill: COLORS.midGray }));
+  drawMonthAxis(svgEl, W, HDR_H, false, 'cpHdr', startTs, endTs);
+  svgEl.appendChild(columnDivider(HDR_H));
+}
 
+function drawBottomAxis(svgEl, W, startTs, endTs) {
+  drawMonthAxis(svgEl, W, BTM_H, true, 'cpBtm', startTs, endTs);
+  svgEl.appendChild(columnDivider(BTM_H));
+}
+
+// Rows, today marker, events and category column. Returns the group that holds the events.
+function drawRows(svgEl, W, H, visGroups, visEvs) {
   // ── Defs (clip paths) ────────────────────────────────────────────────
   const defs = mk('defs');
   const cpEvent = mk('clipPath', { id: 'cpE' });
   cpEvent.appendChild(mk('rect', { x: LABEL_W, y: 0, width: W - LABEL_W, height: H }));
   defs.append(cpEvent);
-  tlSvg.appendChild(defs);
+  svgEl.appendChild(defs);
 
   // ── Background ────────────────────────────────────────────────────────
-  tlSvg.appendChild(mk('rect', { x: 0, y: 0, width: W, height: H, fill: COLORS.lightGray }));
+  svgEl.appendChild(mk('rect', { x: 0, y: 0, width: W, height: H, fill: COLORS.lightGray }));
 
-  const gridG = mk('g', { 'clip-path': 'url(#cpE)' });
-
-  // Row dividers, continuing the ones in the category column
-  visGroups.forEach(g => {
-    // Drawn as a 0.25px strip just above the boundary: that is exactly the visible part of the category
-    // column's 0.5px line (the next row's background covers its lower half), so both look identical
-    gridG.appendChild(mk('rect', { x: LABEL_W, y: groupY[g] + rowH(g) - 0.25, width: W - LABEL_W, height: 0.25, fill: COLORS.midGray }));
-  });
-  tlSvg.appendChild(gridG);
-
-  crosshairSvgH = H;
-  crosshairG    = null; // re-created on every mousemove
+  // Thin strip along the bottom of each row
+  const rowDivider = (g, x, width) => mk('rect', { x, y: groupY[g] + rowH(g) - 0.25, width, height: 0.25, fill: COLORS.midGray });
+  visGroups.forEach(g => svgEl.appendChild(rowDivider(g, LABEL_W, W - LABEL_W)));
 
   // ── Today marker (underneath the events) ──────────────────────────────
   const todayX = tsToX(Date.now());
@@ -317,13 +302,62 @@ function redraw() {
       points: `${todayX - ta},${H} ${todayX + ta},${H} ${todayX},${H - ta * 1.6}`,
       fill: COLORS.midGray
     }));
-    tlSvg.appendChild(todayG);
+    svgEl.appendChild(todayG);
   }
 
   // ── Events (clipped) ──────────────────────────────────────────────────
   const evG = mk('g', { 'clip-path': 'url(#cpE)' });
-  tlSvg.appendChild(evG);
-  evGRef = evG;
+  svgEl.appendChild(evG);
+  for (const ev of visEvs) {
+    const barTop = groupY[ev.group] + LANE_PAD + (ev.lane || 0) * LANE_H;
+    drawEventBar(evG, ev, barTop, groupColor[ev.group], W, visEvs);
+  }
+
+  // ── Label column (always on top) ──────────────────────────────────────
+  const lblG = mk('g');
+  lblG.appendChild(mk('rect', { x: 0, y: 0, width: LABEL_W, height: H, fill: COLORS.lightGray }));
+  lblG.appendChild(columnDivider(H));
+  visGroups.forEach(g => {
+    lblG.appendChild(rowDivider(g, 0, LABEL_W));
+    lblG.appendChild(svgWrappedLabel(12, groupY[g] + rowH(g) / 2, g, 17, { fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '600' })); // same as the menu's filter items
+  });
+  svgEl.appendChild(lblG);
+
+  return evG;
+}
+
+// ── Main render ───────────────────────────────────────────────────────────
+function redraw() {
+  if (!events.length) return;
+  LABEL_W = computeLabelW();
+  const W = wrap.clientWidth;
+
+  if (_visEvsDirty) { _visEvsCache = events.filter(isEventVisible); _visEvsDirty = false; }
+  const visEvs    = _visEvsCache;
+  const visGroups = visibleGroups(visEvs);
+  const H         = layoutRows(visGroups);
+  cntEl.textContent = `${visEvs.length} of ${events.length} event${events.length !== 1 ? 's' : ''}`;
+
+  hdrSvg.setAttribute('width', W);
+  hdrSvg.setAttribute('height', HDR_H);
+  hdrSvg.innerHTML = '';
+  drawTopAxis(hdrSvg, W);
+
+  const btmSvg = document.getElementById('btm-svg');
+  btmSvg.setAttribute('width', W);
+  btmSvg.innerHTML = '';
+  drawBottomAxis(btmSvg, W);
+
+  tlSvg.setAttribute('width',  W);
+  tlSvg.setAttribute('height', H);
+  tlSvg.style.display = 'block';
+  emptyEl.style.display = 'none';
+  tlSvg.innerHTML = '';
+  const evG = drawRows(tlSvg, W, H, visGroups, visEvs);
+
+  evGRef        = evG;
+  crosshairSvgH = H;
+  crosshairG    = null; // re-created on every mousemove
 
   // One set of listeners for all events
   evG.addEventListener('click', e => {
@@ -346,34 +380,4 @@ function redraw() {
     if (!g || g.contains(e.relatedTarget)) return; // not leaving g
     hideTooltip();
   });
-
-  for (const ev of visEvs) {
-    const barTop = groupY[ev.group] + LANE_PAD + (ev.lane || 0) * LANE_H;
-    drawEventBar(evG, ev, barTop, groupColor[ev.group], W, visEvs);
-  }
-
-  // ── Label column (always on top) ──────────────────────────────────────
-  const lblG = mk('g');
-  lblG.appendChild(mk('rect', { x: 0, y: 0, width: LABEL_W, height: H, fill: COLORS.lightGray }));
-  lblG.appendChild(mk('line', { x1: LABEL_W, y1: 0, x2: LABEL_W, y2: H, stroke: COLORS.midGray, 'stroke-width': 1 }));
-  visGroups.forEach(g => {
-    const y  = groupY[g];
-    const rh = rowH(g);
-    lblG.appendChild(mk('rect', {
-      x: 0, y, width: LABEL_W, height: rh,
-      fill: COLORS.lightGray
-    }));
-    lblG.appendChild(mk('line', { x1: 0, y1: y + rh, x2: LABEL_W, y2: y + rh, stroke: COLORS.midGray, 'stroke-width': 0.5 }));
-    lblG.appendChild(svgWrappedLabel(12, y + rh / 2, g, 17, { fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '600' })); // same as the menu's filter items
-  });
-  tlSvg.appendChild(lblG);
-
-  cntEl.textContent = `${visEvs.length} of ${events.length} event${events.length !== 1 ? 's' : ''}`;
-
-  // ── Bottom axis ───────────────────────────────────────────────────────
-  const btmSvg = document.getElementById('btm-svg');
-  btmSvg.setAttribute('width', W);
-  btmSvg.innerHTML = '';
-  drawMonthAxis(btmSvg, W, BTM_H, true, 'cpBtm');
-  btmSvg.appendChild(mk('rect', { x: LABEL_W, y: 0, width: 0.5, height: BTM_H, fill: COLORS.midGray })); // divider (see header)
 }
