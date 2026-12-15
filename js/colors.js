@@ -3,8 +3,6 @@ const COLORS = {
   lightGray: '#F5F5F5',
   midGray:   '#D9D9D9',
   darkGray:  '#6E6E6E',
-  indigo:    '#6366f1',
-  red:       '#FD1901',
   brandRed:  '#CF0501',
 };
 
