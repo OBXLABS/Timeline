@@ -1,5 +1,4 @@
 // ── Lane stacking ─────────────────────────────────────────────────────────
-// Stacks only the currently visible events, so rows shrink to fit when filters hide events.
 function computeLanes(minEffMs = 86400000) {
   laneCounts = {};
   rowHeights = {};
@@ -62,14 +61,13 @@ function fitView() {
   redraw();
 }
 
-// End of the timeline: Jan 1 two years after the later of today / the last event's end,
-// so the axis always shows one full extra year (e.g. latest date in 2026 → axis runs through 2027).
+// End of the timeline: Jan 1 two years after the later of today / the last event's end
 function axisEndTs() {
   return new Date(new Date(Math.max(Date.now(), maxTs)).getFullYear() + 2, 0, 1).getTime();
 }
 
-// Opening view: the "Fit" zoom level × START_ZOOM, centred on today (same as pressing "Today").
-const START_ZOOM = 1.2; // 1.2 = 20% more zoomed in than "Fit"
+// Opening view
+const START_ZOOM = 1.2;
 function startView() {
   LABEL_W = computeLabelW();
   const W     = wrap.clientWidth;
@@ -192,12 +190,8 @@ function generateTicks(addFn, start, end) {
   return ticks;
 }
 
-// ── Axis tick sizing (shared with the PDF export) ─────────────────────────
-const TICK_W   = 2; // width of each month tick, px
-const TICK_GAP = 2; // minimum empty space between two ticks, px
-// When zoomed out so far that monthly ticks would be closer than TICK_W + TICK_GAP, thin them out:
-// every month → every quarter (Jan/Apr/Jul/Oct) → every half-year (Jan/Jul) → January only.
-// pxPerShortMonth = pixels covered by 28 days (the shortest month), so even February keeps the gap.
+const TICK_W   = 2; // width of each month tick
+const TICK_GAP = 2; // minimum empty space between two ticks
 function tickMonthStep(pxPerShortMonth) {
   const need = TICK_W + TICK_GAP;
   for (const step of [1, 3, 6]) if (pxPerShortMonth * step >= need) return step;
