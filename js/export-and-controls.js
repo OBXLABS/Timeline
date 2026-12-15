@@ -1,6 +1,5 @@
 // ── Crosshair ─────────────────────────────────────────────────────────────
 const crosshairLabel = document.getElementById('crosshair-label');
-const CROSSHAIR_GAP  = 20;
 
 function hideCrosshair() {
   if (crosshairG) { crosshairG.remove(); crosshairG = null; }
@@ -13,18 +12,12 @@ wrap.addEventListener('mousemove', e => {
   const svgX = e.clientX - rect.left;
   if (svgX <= LABEL_W) { hideCrosshair(); return; }
 
-  // Y in #tl-svg coordinates (accounts for sticky header and scroll position)
-  const svgY = e.clientY - tlSvg.getBoundingClientRect().top;
-
   if (crosshairG) crosshairG.remove();
-  crosshairG = mk('g', { 'pointer-events': 'none' });
+  const lineX = Math.floor(svgX) + 0.5; // centre of a pixel, so the 1px line stays sharp and full-strength
+  crosshairG = mk('g', { 'pointer-events': 'none', 'shape-rendering': 'crispEdges' });
   crosshairG.appendChild(mk('line', {
-    x1: svgX, y1: 0, x2: svgX, y2: Math.max(0, svgY - CROSSHAIR_GAP),
-    stroke: COLORS.midGray, 'stroke-width': 1
-  }));
-  crosshairG.appendChild(mk('line', {
-    x1: svgX, y1: svgY + CROSSHAIR_GAP, x2: svgX, y2: crosshairSvgH,
-    stroke: COLORS.midGray, 'stroke-width': 1
+    x1: lineX, y1: 0, x2: lineX, y2: crosshairSvgH,
+    stroke: COLORS.brandRed, 'stroke-width': 1, 'stroke-opacity': 1
   }));
   if (evGRef) tlSvg.insertBefore(crosshairG, evGRef);
 
@@ -34,7 +27,7 @@ wrap.addEventListener('mousemove', e => {
   const lw     = crosshairLabel.offsetWidth;
   const labelX = (e.clientX + 8 + lw > rect.right) ? e.clientX - lw - 8 : e.clientX + 8;
   crosshairLabel.style.left = labelX + 'px';
-  crosshairLabel.style.top  = (rect.top + 4) + 'px';
+  crosshairLabel.style.top  = (rect.top + 12) + 'px'; // same 12px as below the menu's List button (#sidebar-file-section padding)
 });
 wrap.addEventListener('mouseleave', hideCrosshair);
 

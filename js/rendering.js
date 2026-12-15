@@ -241,7 +241,7 @@ function drawMonthAxis(svgEl, W, axisH, fromBottom, cpId) {
         if (!onDivider && drawTick) g.appendChild(mk('line', { x1: x, y1: 0, x2: x, y2: tickLen, stroke, 'stroke-width': sw }));
         if (isJan && d.getFullYear() % yearStep === 0) {
           g.appendChild(svgTxt(x + 3, tickLen + 11, String(d.getFullYear()), {
-            fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '600'
+            fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '600'
           }));
         } else if (monthFmt) {
           g.appendChild(svgTxt(x + 3, tickLen + 11, d.toLocaleString('en-US', { month: monthFmt }), {
@@ -253,7 +253,7 @@ function drawMonthAxis(svgEl, W, axisH, fromBottom, cpId) {
         if (!onDivider && drawTick) g.appendChild(mk('line', { x1: x, y1: axisH - tickLen, x2: x, y2: axisH, stroke, 'stroke-width': sw }));
         if (isJan && d.getFullYear() % yearStep === 0) {
           g.appendChild(svgTxt(x + 3, axisH - tickLen - 4, String(d.getFullYear()), {
-            fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '600'
+            fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '600'
           }));
         } else if (monthFmt) {
           g.appendChild(svgTxt(x + 3, axisH - tickLen - 4, d.toLocaleString('en-US', { month: monthFmt }), {
@@ -291,14 +291,15 @@ function drawEventBar(evG, ev, barTop, color, W, rowEvs) {
     if (maxCh > 1) {
       const label  = ev.headline.length > maxCh ? ev.headline.slice(0, maxCh - 1) + '…' : ev.headline;
       const textY  = barTop + BAR_H / 2 + 4;
+      const inkClr = textColorOn(color); // light grey on dark bars, dark grey on light ones
       const textEl = svgTxt(lx, textY, label, {
-        fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '500'
+        fill: inkClr, 'font-size': 11, 'font-weight': '500'
       });
       g.appendChild(textEl);
       const textW = label.length * 7; // O7: heuristic matches truncation estimate (no layout flush)
       g.appendChild(mk('line', {
         x1: lx, y1: textY + 2, x2: lx + textW, y2: textY + 2,
-        stroke: COLORS.darkGray, 'stroke-width': 2,
+        stroke: inkClr, 'stroke-width': 2,
         style: 'pointer-events:none'
       }));
     }
@@ -367,7 +368,6 @@ function redraw() {
   const visThemes = themeRows.filter(t => themeVis.has(t));
   const visRows   = isThemes ? visThemes : visGroups;
   const rowH      = isThemes ? (r => themeRowH[r]) : (r => rowHeights[r] || ROW_H);
-  const rowClr    = isThemes ? (r => themeColor[r]) : (r => groupColor[r]);
 
   // Compute cumulative Y for active row set
   if (isThemes) {
@@ -395,7 +395,7 @@ function redraw() {
   hdrSvg.appendChild(mk('rect', { x: 0, y: 0, width: W, height: HDR_H, fill: COLORS.lightGray }));
   hdrSvg.appendChild(mk('rect', { x: 0, y: 0, width: LABEL_W, height: HDR_H, fill: COLORS.lightGray }));
   hdrSvg.appendChild(svgTxt(12, HDR_H / 2 + 4, isThemes ? 'THEME' : 'CATEGORY', {
-    fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '700', 'letter-spacing': '0.08em'
+    fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '800' // same as the menu's filter titles (.accordion-header)
   }));
   drawMonthAxis(hdrSvg, W, HDR_H, false, 'cpHdr');
   // Category | timeline divider: a 0.5px strip right of LABEL_W, i.e. exactly the visible part of the
@@ -507,7 +507,7 @@ function redraw() {
     const g = e.target.closest('.event-bar-g');
     if (!g || g.contains(e.relatedTarget)) return; // not entering g
     const ev = events.find(ev => ev.id === +g.dataset.evId);
-    if (ev) showTooltip(ev, e.clientX, e.clientY);
+    if (ev) showTooltip(ev, e.clientX, e.clientY, g.querySelector('rect').getAttribute('fill'));
   });
   evG.addEventListener('mouseout', e => {
     if (!hasFineMouse()) return;
@@ -550,7 +550,7 @@ function redraw() {
       fill: COLORS.lightGray
     }));
     lblG.appendChild(mk('line', { x1: 0, y1: y + rh, x2: LABEL_W, y2: y + rh, stroke: COLORS.midGray, 'stroke-width': 0.5 }));
-    lblG.appendChild(svgWrappedLabel(12, y + rh / 2, r, 17, { fill: rowClr(r), 'font-size': 12, 'font-weight': '500' }));
+    lblG.appendChild(svgWrappedLabel(12, y + rh / 2, r, 17, { fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '600' })); // same as the menu's filter items (.filter-label)
   });
   tlSvg.appendChild(lblG);
 

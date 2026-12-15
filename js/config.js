@@ -5,8 +5,8 @@ function computeLabelW() {
   if (window.innerWidth < 768) return 110;
   return 150;
 }
-const HDR_H      = 48;    // time axis header height
-const BTM_H      = 40;    // bottom axis height
+const HDR_H      = 59;    // time axis header height (+ 1px border = 60px box, see #tl-header)
+const BTM_H      = 59;    // bottom axis height (+ 1px border = 60px box, see #tl-bottom)
 let AXIS_START = new Date(2012, 0, 1).getTime(); // updated to earliest event's year on load
 const ROW_H   = 64;    // minimum group row height
 const BAR_H   = 28;    // event bar height
@@ -77,15 +77,34 @@ let _hideTimer = null;
 function _cancelHide() { if (_hideTimer) { clearTimeout(_hideTimer); _hideTimer = null; } }
 function _scheduleHide() { _hideTimer = setTimeout(() => { tooltip.style.display = 'none'; _hideTimer = null; }, 180); }
 
-function showTooltip(ev, x, y) {
+// Shrink the hover box to its longest line of text (CSS alone leaves it at max-width as soon as text wraps).
+function fitTooltipWidth() {
+  tooltip.style.width = ''; // back to the CSS width (up to max-width) before measuring
+  const walker = document.createTreeWalker(tooltip, NodeFilter.SHOW_TEXT);
+  const range  = document.createRange();
+  let left = Infinity, right = -Infinity;
+  while (walker.nextNode()) {
+    if (!walker.currentNode.textContent.trim()) continue;
+    range.selectNodeContents(walker.currentNode);
+    for (const r of range.getClientRects()) { left = Math.min(left, r.left); right = Math.max(right, r.right); }
+  }
+  if (right <= left) return;
+  const cs    = getComputedStyle(tooltip);
+  const extra = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((s, k) => s + parseFloat(cs[k]), 0);
+  tooltip.style.width = Math.ceil(right - left + extra) + 'px';
+}
+
+function showTooltip(ev, x, y, color) {
   _cancelHide();
   document.getElementById('tt-headline').textContent = ev.headline;
+  document.getElementById('tt-headline').style.color = color || ''; // same colour as the event's bar
   document.getElementById('tt-desc').innerHTML       = linkify(ev.description || '');
   const dateStr = ev.end > ev.start
     ? `${fmtDate(ev.start)} – ${fmtDate(ev.end)}`
     : fmtDate(ev.start);
   document.getElementById('tt-date').textContent = dateStr;
   tooltip.style.display = 'block';
+  fitTooltipWidth();
   const tw = tooltip.offsetWidth;
   const th = tooltip.offsetHeight;
   tooltip.style.left = (x + 14 + tw > window.innerWidth ? x - tw - 10 : x + 14) + 'px';
