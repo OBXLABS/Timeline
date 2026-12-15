@@ -16,7 +16,6 @@ document.getElementById('btn-sidebar-toggle').addEventListener('click', () => {
 
 sidebarOverlay.addEventListener('click', closeMobileSidebar);
 
-// Mobile toolbar: call the same named functions as the sidebar controls
 document.getElementById('mob-zoomin') .addEventListener('click', doZoomIn);
 document.getElementById('mob-zoomout').addEventListener('click', doZoomOut);
 document.getElementById('mob-fit')    .addEventListener('click', fitAll);

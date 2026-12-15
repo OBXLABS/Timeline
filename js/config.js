@@ -5,11 +5,11 @@ function computeLabelW() {
   if (window.innerWidth < 768) return 110;
   return 150;
 }
-const HDR_H      = 48;    // time axis header height (px)
-const BTM_H      = 40;    // bottom axis height (px)
+const HDR_H      = 48;    // time axis header height
+const BTM_H      = 40;    // bottom axis height
 let AXIS_START = new Date(2012, 0, 1).getTime(); // updated to earliest event's year on load
-const ROW_H   = 64;    // minimum group row height (px)
-const BAR_H   = 28;    // event bar height (px)
+const ROW_H   = 64;    // minimum group row height
+const BAR_H   = 28;    // event bar height
 const BAR_Y   = (ROW_H - BAR_H) / 2;
 const LANE_H  = BAR_H + 8;  // height per lane
 const LANE_PAD = 10;          // top/bottom padding within a row
