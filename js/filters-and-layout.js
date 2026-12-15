@@ -46,7 +46,7 @@ const PROJECT_ORDER = [
 const RENAMED = {
   'Symposia and Partnership Meetings': 'Symposia/Partnership Meetings',
   'Guest Lectures and Artist Talks':   'Guest Lectures / Artist Talks',
-  'Guest Lectures/Artist Talks':       'Guest Lectures / Artist Talks', // older spellings without spaces
+  'Guest Lectures/Artist Talks':       'Guest Lectures / Artist Talks',
   'Conferences/Residencies':           'Conferences / Residencies',
   'Press/Reviews':                     'Press / Reviews',
   'Archive':                           'Other',
@@ -131,16 +131,16 @@ function normalizeRow(row, format = 'abtec') {
     headlineUrl:       g('link'), // "Link" column: a plain URL
     headlineLinkLabel: g('headlinelinklabel'),
     description: g('text', 'description', 'desc', 'details', 'notes', 'body'),
+    media:        g('media', 'url', 'video', 'image'), // one link: YouTube/Vimeo video, image file, or Flickr photo
+    mediaCaption: g('mediacaption', 'caption'),
+    teamMembers:  g('teammembers', 'team', 'members'),
+    funders:      g('funders', 'funder'),
   };
 
   if (format === 'abtec') {
     return { ...base,
       group:    rename(g('category')),                 // Category col = main grouping (row)
       projects: splitList(g('projects')).map(rename),  // Projects col = comma-separated list, e.g. "Skins, IIF"
-      media:          g('media', 'url', 'video', 'image'), // one link: YouTube/Vimeo video, image file, or Flickr photo
-      mediaCaption:   g('mediacaption', 'caption'),
-      teamMembers:    g('teammembers', 'team', 'members'),
-      funders:        g('funders', 'funder'),
     };
   } else {
     // CV format: Group col = category; org = institution; program = funding agency; project = funding role
@@ -151,10 +151,6 @@ function normalizeRow(row, format = 'abtec') {
       projects:       g('project', 'proj') ? [g('project', 'proj')] : [],
       fundingGroup:   g('fundinggroup', 'funding_group'),
       categoryGroup:  g('categorygroup', 'category_group'),
-      media:          g('media', 'url', 'video', 'image'), // one link: YouTube/Vimeo video, image file, or Flickr photo
-      mediaCaption:   g('mediacaption', 'caption'),
-      teamMembers:    g('teammembers', 'team', 'members'),
-      funders:        g('funders', 'funder'),
     };
   }
 }
@@ -162,10 +158,8 @@ function normalizeRow(row, format = 'abtec') {
 const FORMAT_TITLES = { abtec: 'AbTeC Timeline', cv: 'CV Timeline' };
 
 function parse(rows) {
-  VIEW_MODE = 'sections';
-  accordionState.clear(); // reset on every data reload to avoid stale open/closed state from previous dataset
-  _visEvsDirty  = true;  // new dataset — invalidate visEvs cache
-  _tickCacheKey = '';    // new date range — invalidate tick cache
+  accordionState.clear();
+  _visEvsDirty = true;
   const format = detectFormat(rows);
   const titleEl = document.getElementById('sidebar-title-text');
   const mobileTitleEl = document.getElementById('mobile-title');
@@ -196,9 +190,6 @@ function parse(rows) {
       mediaCaption:   nr.mediaCaption   || '',
       teamMembers:    nr.teamMembers    || '',
       funders:        nr.funders        || '',
-      themes:        Array.isArray(r.themes)        ? r.themes        : [],
-      concepts:      Array.isArray(r.concepts)      ? r.concepts      : [],
-      collaborators: Array.isArray(r.collaborators) ? r.collaborators : [],
     };
   }).filter(Boolean);
 
@@ -254,7 +245,7 @@ function parse(rows) {
       if (ungroupedCats.length) catSubGroups.push({ label: 'Other', items: ungroupedCats });
     }
   }
-  categoryGroups = [{ title: 'Category', items: groups, subGroups: catSubGroups }]; // seam for multi-document grouping
+  categoryGroups = [{ title: 'Category', items: groups, subGroups: catSubGroups }];
   dimLabels = format === 'cv'
     ? { orgs: 'Institution', programs: 'Funding Agency', projects: 'Role' }
     : { orgs: 'Group',       programs: 'Program',        projects: 'Projects' };
@@ -284,42 +275,24 @@ function parse(rows) {
   programVis = new Set(programs);
   projVis    = new Set(projects);
 
-  // ── Build theme data (enriched CV only) ──────────────────────────────
-  hasEnrichedData = events.some(e => e.themes.length > 0);
-  themeRows = []; themeColor = {}; themeVis = new Set();
-  if (hasEnrichedData) {
-    const freq = {};
-    for (const ev of events) for (const t of ev.themes) freq[t] = (freq[t] || 0) + 1;
-    themeRows = Object.keys(freq).sort((a, b) => freq[b] - freq[a]);
-    themeRows.forEach((t, i) => { themeColor[t] = PALETTE[i % PALETTE.length]; });
-    themeVis = new Set(themeRows);
-  }
-
   minTs    = Math.min(...events.map(e => e.startTs));
   maxTs    = Math.max(...events.map(e => e.endTs));
-  const earliestYear = new Date(minTs).getFullYear();
-  AXIS_START = new Date(earliestYear, 0, 1).getTime();
+  AXIS_START = new Date(new Date(minTs).getFullYear(), 0, 1).getTime();
 
   // Minimum effective width for lane stacking: at least 8px wide at fit-all scale,
   // so point events that would visually overlap get assigned to separate lanes.
   const W0 = Math.max(wrap.clientWidth, 1200);
   const fitAllScale = (W0 - LABEL_W - 20) / Math.max(maxTs - minTs, 86400000);
-  const minEffMs = Math.max(86400000, 8 / fitAllScale);
-
-  laneMinEffMs = minEffMs;
-  computeLanes(minEffMs);
-  if (hasEnrichedData) computeThemeLanes(minEffMs);
+  laneMinEffMs = Math.max(86400000, 8 / fitAllScale);
+  computeLanes();
   buildFilters();
   fitSidebarToLabels([...groups, ...projects, ...orgs, ...programs]);
   startView();
 }
 
-// Widen the sidebar (desktop only) so every filter name — e.g. "Symposia/Partnership Meetings" — shows in full
-// instead of being cut off with "…". It builds hidden copies of real filter rows (same checkbox, colour dot,
-// font and scrollbar as the visible ones), measures how much text is cut off, and widens by that much.
-// Runs twice: once at page open using the known dropdown names, so the menu is already the right width while
-// the data is loading, and again after loading in case the sheet has a name not in those lists.
-// Never narrows the menu, never goes past 520px (the resize handle's limit).
+// Widen the menu (desktop only, up to 520px) so the longest filter name shows in full. Measures hidden copies of
+// the filter rows. Runs at page open with the known names, so the menu doesn't jump once the data is in, and again
+// after loading in case the sheet has a longer one.
 function fitSidebarToLabels(names) {
   if (window.matchMedia('(hover: none), (max-width: 1024px)').matches) return; // mobile: fixed-width slide-out panel
   const sidebar = document.getElementById('sidebar');
@@ -331,16 +304,15 @@ function fitSidebarToLabels(names) {
     const cb  = document.createElement('input'); cb.type = 'checkbox';
     const dot = document.createElement('span');  dot.className = 'filter-dot';
     const txt = document.createElement('span');  txt.textContent = name;
-    txt.style.flex = '1 1 0'; // fill the row, so its width = the space a name gets
+    txt.style.flex = '1 1 0';
     lbl.append(cb, dot, txt);
     probe.appendChild(lbl);
   }
   const prevOverflow = filDiv.style.overflowY;
-  filDiv.style.overflowY = 'scroll';     // include the scrollbar the full filter list will have
+  filDiv.style.overflowY = 'scroll';
   filDiv.appendChild(probe);
-  // Exact (sub-pixel) text width vs the space available; negative = room to spare.
-  const SPARE = 4; // keep at least 4px of room after the longest name
-  let shortBy = -Infinity;
+  const SPARE = 4; // room to keep after the longest name
+  let shortBy = -Infinity; // how many px are missing; negative = room to spare
   const range = document.createRange();
   for (const txt of probe.querySelectorAll('span:last-child')) {
     range.selectNodeContents(txt);
@@ -348,13 +320,14 @@ function fitSidebarToLabels(names) {
   }
   probe.remove();
   filDiv.style.overflowY = prevOverflow;
-  if (shortBy + SPARE <= 0) return; // everything already fits with room to spare
+  if (shortBy + SPARE <= 0) return;
   sidebar.style.width = Math.min(520, Math.ceil(sidebar.getBoundingClientRect().width + shortBy + SPARE)) + 'px';
-  sidebar._fullWidth = sidebar.offsetWidth; // new normal width = the most the drag handle allows
-  if (events.length) redraw(); // timeline already drawn → redraw at the new width
+  document.documentElement.style.setProperty('--menu-width', sidebar.style.width); // the event panel's width follows
+  sidebar._fullWidth = sidebar.offsetWidth; // the most the drag handle allows
+  if (events.length) redraw();
 }
 
-// At page open: size the menu for the known dropdown names (fonts first, so the text is measured in its real font).
+// Wait for the fonts, so the text is measured in its real font
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() =>
   fitSidebarToLabels([...CATEGORY_ORDER, ...PROJECT_ORDER, NO_PROJECT]));
 
@@ -363,14 +336,13 @@ function fitSidebarToLabels(names) {
 // Re-run after any filter change: re-stack lanes for the visible events, then redraw.
 function applyFilters() {
   _visEvsDirty = true;
-  computeLanes(laneMinEffMs);
+  computeLanes();
   redraw();
 }
 
 // ── Filter UI helpers ──────────────────────────────────────────────────────
 
 // Creates checkbox labels for `items` and appends them to `container`.
-// Shared by all filter layout renderers. Each section filters on its own (see isEventVisible).
 function makeFilterItems(container, items, vis, colorFn) {
   for (const item of items) {
     const lbl = document.createElement('label');
@@ -379,7 +351,7 @@ function makeFilterItems(container, items, vis, colorFn) {
     cb.type = 'checkbox'; cb.checked = vis.has(item);
     cb.addEventListener('change', () => {
       if (cb.checked) vis.add(item); else vis.delete(item);
-      lbl.classList.add('just-clicked'); // show the real state right away; hover preview resumes after the mouse leaves
+      lbl.classList.add('just-clicked'); // no hover preview until the mouse leaves
       refreshAllNone();
       applyFilters();
     });
@@ -431,9 +403,10 @@ function refreshAllNone() {
   filDiv.querySelectorAll('.filter-all-none').forEach(w => w._update && w._update());
 }
 
-// ── Layout renderers ───────────────────────────────────────────────────────
+function buildFilters() {
+  _visEvsDirty = true;
+  filDiv.innerHTML = '';
 
-function buildFiltersAccordion() {
   const panelTitle = document.createElement('div');
   panelTitle.className = 'filter-panel-title';
   panelTitle.textContent = 'Filter';
@@ -519,47 +492,3 @@ function buildFiltersAccordion() {
     addSection(grp.title, grp.items, groupVis, g => groupColor[g], grp.subGroups || null);
   }
 }
-
-// PLANNED: alternative filter layouts (chips-bar, doc-toggles, tabs) — implement here when needed
-
-function buildFiltersThemes() {
-  const panelTitle = document.createElement('div');
-  panelTitle.className = 'filter-panel-title';
-  panelTitle.textContent = 'Themes';
-  panelTitle.appendChild(cntEl);
-  filDiv.appendChild(panelTitle);
-
-  const allNone = makeAllNoneButtons(themeRows, themeVis);
-  filDiv.appendChild(allNone);
-
-  const body = document.createElement('div');
-  makeFilterItems(body, themeRows, themeVis, t => themeColor[t]);
-  filDiv.appendChild(body);
-}
-
-function buildFilters() {
-  _visEvsDirty = true; // filter state changed — invalidate visEvs cache
-  filDiv.innerHTML = '';
-
-  // View mode toggle (only when enriched data is loaded)
-  if (hasEnrichedData) {
-    const tog = document.createElement('div');
-    tog.className = 'view-mode-toggle';
-    ['sections', 'themes'].forEach(mode => {
-      const btn = document.createElement('button');
-      btn.className = 'view-mode-btn' + (VIEW_MODE === mode ? ' active' : '');
-      btn.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
-      btn.addEventListener('click', () => {
-        if (VIEW_MODE === mode) return;
-        VIEW_MODE = mode;
-        buildFilters(); redraw();
-      });
-      tog.appendChild(btn);
-    });
-    filDiv.appendChild(tog);
-  }
-
-  if (VIEW_MODE === 'themes' && hasEnrichedData) buildFiltersThemes();
-  else                                           buildFiltersAccordion();
-}
-

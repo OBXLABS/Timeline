@@ -1,13 +1,11 @@
-// ── Shared color palette ────────────────────────────────────────────────
-// Note: this is separate from the PALETTE array in config.js, 
-// which is the per-category event-color rotation, not repeated UI chrome.
+// Page colours used by the scripts (same values as in styles.css). Event colours are in PALETTE, config.js.
 const COLORS = {
   lightGray: '#F5F5F5',
   midGray:   '#D9D9D9',
   darkGray:  '#6E6E6E',
   indigo:    '#6366f1',
   red:       '#FD1901',
-  brandRed:  '#CF0501', // same as --color-brand-red in styles.css (side-menu drag line, hover line)
+  brandRed:  '#CF0501',
 };
 
 // Colour for text written on top of an event bar: light grey on dark bars, dark grey on light ones.

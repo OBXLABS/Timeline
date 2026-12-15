@@ -1,14 +1,24 @@
 // ── Google Sheets loader ──────────────────────────────────────────────────
-const GSHEET_PROXY  = 'https://api.allorigins.win/raw?url='; // CORS proxy — no default response caching (unlike corsproxy.io, which caches at the edge by default)
+const GSHEET_PROXY  = 'https://api.allorigins.win/raw?url='; // fallback when Google can't be reached directly
 
 // The single data source for the timeline. Visitors cannot change it.
 // To point the site at a different sheet (or a published Google Doc CV), edit this URL.
 const DATA_SOURCE_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTSm4iN6wJTrWnm0DGzig23MmxbfdL7-n6f81RJv8Z3WYvvDXYPsdnK_WuKyRH0HN1mTo4wiJubJ-5-/pubhtml';
 
-// ── Load status (shown in the empty-timeline message while loading or if loading fails) ──
-const emptyMsgEl   = document.getElementById('empty-msg');
-function setLoadStatus(state, text) {
-  if (state !== 'ok') emptyMsgEl.textContent = text;
+// Message shown in the empty timeline while loading or if loading fails
+const emptyMsgEl = document.getElementById('empty-msg');
+function setLoadStatus(text) { emptyMsgEl.textContent = text; }
+
+// Fetch a fresh copy of a published Google file, through the proxy if the direct request fails
+async function fetchText(url) {
+  const fresh = `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;
+  const tryFetch = async u => {
+    const r = await fetch(u, { cache: 'no-store' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.text();
+  };
+  try { return await tryFetch(fresh); }
+  catch { return tryFetch(GSHEET_PROXY + encodeURIComponent(fresh)); }
 }
 
 function parseGSheetUrl(url) {
@@ -27,36 +37,20 @@ function parseGSheetUrl(url) {
 
 async function loadFromGSheet(url) {
   const csvUrl = parseGSheetUrl(url);
-  if (!csvUrl) { setLoadStatus('error', 'Data source URL is invalid'); return; }
+  if (!csvUrl) { setLoadStatus('Data source URL is invalid'); return; }
 
-  setLoadStatus('loading', 'Loading timeline…');
-
-  const bust = `&t=${Date.now()}`;
-  const tryFetch = async u => {
-    const r = await fetch(u, { cache: 'no-store' });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return r.text();
-  };
+  setLoadStatus('Loading timeline…');
 
   let csvText;
-  try {
-    csvText = await tryFetch(csvUrl + bust);
-  } catch {
-    try {
-      csvText = await tryFetch(GSHEET_PROXY + encodeURIComponent(csvUrl + bust));
-    } catch (ex) {
-      setLoadStatus('error', 'Couldn\'t load timeline (' + ex.message + '). Please refresh.');
-      return;
-    }
-  }
+  try { csvText = await fetchText(csvUrl); }
+  catch (ex) { setLoadStatus('Couldn\'t load timeline (' + ex.message + '). Please refresh.'); return; }
 
   try {
     const wb   = XLSX.read(csvText, { type: 'string' });
     const rows = sheetToRows(wb.Sheets[wb.SheetNames[0]]);
     parse(rows);
-    setLoadStatus('ok', `✓ Loaded ${events.length} events`);
   } catch (ex) {
-    setLoadStatus('error', 'Couldn\'t read timeline data: ' + ex.message);
+    setLoadStatus('Couldn\'t read timeline data: ' + ex.message);
   }
 }
 
@@ -297,7 +291,7 @@ function parseGDoc(html) {
 }
 
 async function loadFromGDoc(url) {
-  setLoadStatus('loading', 'Loading timeline…');
+  setLoadStatus('Loading timeline…');
 
   // Ensure URL ends with /pub
   let pubUrl = url.trim();
@@ -305,33 +299,15 @@ async function loadFromGDoc(url) {
     pubUrl = pubUrl.replace(/\/document\/d\/([^\/]+).*$/, '/document/d/$1/pub');
   }
 
-  const bust = `&t=${Date.now()}`;
-  const tryFetch = async u => {
-    const r = await fetch(u, { cache: 'no-store' });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return r.text();
-  };
-
   let html;
-  try {
-    html = await tryFetch(pubUrl + (pubUrl.includes('?') ? bust : `?${bust.slice(1)}`));
-  } catch {
-    try {
-      html = await tryFetch(GSHEET_PROXY + encodeURIComponent(pubUrl + (pubUrl.includes('?') ? bust : `?${bust.slice(1)}`)));
-    } catch (ex) {
-      setLoadStatus('error', 'Couldn\'t load timeline (' + ex.message + '). Please refresh.');
-      return;
-    }
-  }
+  try { html = await fetchText(pubUrl); }
+  catch (ex) { setLoadStatus('Couldn\'t load timeline (' + ex.message + '). Please refresh.'); return; }
 
   try {
     const rows = parseGDoc(html);
     if (!rows.length) throw new Error('No CV sections found — is the doc published to the web?');
     parse(rows);
-    setLoadStatus('ok', `✓ Loaded ${events.length} events`);
   } catch (ex) {
-    setLoadStatus('error', 'Couldn\'t read timeline data: ' + ex.message);
+    setLoadStatus('Couldn\'t read timeline data: ' + ex.message);
   }
 }
-
-

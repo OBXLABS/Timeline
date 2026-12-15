@@ -1,12 +1,12 @@
 // ── Lane stacking ─────────────────────────────────────────────────────────
-function computeLanes(minEffMs = 86400000) {
-  laneCounts = {};
+// Overlapping events in a category are stacked in lanes
+function computeLanes() {
   rowHeights = {};
   for (const g of groups) {
     const gEvs = events.filter(e => e.group === g && isEventVisible(e)).sort((a, b) => a.startTs - b.startTs);
     const laneEnds = []; // effective end ts of last event placed in each lane
     for (const ev of gEvs) {
-      const effEnd = Math.max(ev.endTs, ev.startTs + minEffMs);
+      const effEnd = Math.max(ev.endTs, ev.startTs + laneMinEffMs);
       let placed = false;
       for (let i = 0; i < laneEnds.length; i++) {
         if (ev.startTs >= laneEnds[i]) {
@@ -21,30 +21,7 @@ function computeLanes(minEffMs = 86400000) {
         laneEnds.push(effEnd);
       }
     }
-    laneCounts[g] = Math.max(1, laneEnds.length);
-    rowHeights[g] = Math.max(ROW_H, laneCounts[g] * LANE_H + LANE_PAD * 2);
-  }
-}
-
-function computeThemeLanes(minEffMs = 86400000) {
-  themeLaneCounts = {}; themeRowH = {}; themeLanes = {};
-  for (const theme of themeRows) {
-    const tEvs = events.filter(e => e.themes.includes(theme))
-                       .sort((a, b) => a.startTs - b.startTs);
-    const laneEnds = [];
-    themeLanes[theme] = {};
-    for (const ev of tEvs) {
-      const effEnd = Math.max(ev.endTs, ev.startTs + minEffMs);
-      let placed = false;
-      for (let i = 0; i < laneEnds.length; i++) {
-        if (ev.startTs >= laneEnds[i]) {
-          themeLanes[theme][ev.id] = i; laneEnds[i] = effEnd; placed = true; break;
-        }
-      }
-      if (!placed) { themeLanes[theme][ev.id] = laneEnds.length; laneEnds.push(effEnd); }
-    }
-    themeLaneCounts[theme] = Math.max(1, laneEnds.length);
-    themeRowH[theme] = Math.max(ROW_H, themeLaneCounts[theme] * LANE_H + LANE_PAD * 2);
+    rowHeights[g] = Math.max(ROW_H, laneEnds.length * LANE_H + LANE_PAD * 2);
   }
 }
 
@@ -53,14 +30,6 @@ const tsToX = ts => LABEL_W + (ts - minTs) * scale + panX;
 const xToTs = x  => minTs + (x - LABEL_W - panX) / scale;
 
 // ── Fit view ─────────────────────────────────────────────────────────────
-function fitView() {
-  const W         = wrap.clientWidth;
-  const oneYearMs = 365.25 * 86400000;
-  scale = (W - LABEL_W) / oneYearMs;  // one year fills the timeline width
-  panX  = -(AXIS_START - minTs) * scale; // start at Jan 1 2012
-  redraw();
-}
-
 // End of the timeline: Jan 1 two years after the later of today / the last event's end
 function axisEndTs() {
   return new Date(new Date(Math.max(Date.now(), maxTs)).getFullYear() + 2, 0, 1).getTime();
@@ -128,69 +97,8 @@ function svgWrappedLabel(x, cy, text, maxChars, attrs = {}, lineH = 14) {
   return t;
 }
 
-// ── Tick generation ───────────────────────────────────────────────────────
-function getTickConfig() {
-  const ppd = scale * 86400000; // pixels per day
-  if (ppd > 60)  return { maj: addDays(7),    min: addDays(1),    fmt: d => fmt(d, 'Md') };
-  if (ppd > 15)  return { maj: addMonths(1),  min: addDays(7),    fmt: d => fmt(d, 'My') };
-  if (ppd > 4)   return { maj: addMonths(3),  min: addMonths(1),  fmt: d => fmt(d, 'My') };
-  if (ppd > 1)   return { maj: addYears(1),   min: addMonths(3),  fmt: d => fmt(d, 'Y')  };
-  if (ppd > 0.2) return { maj: addYears(5),   min: addYears(1),   fmt: d => fmt(d, 'Y')  };
-               return { maj: addYears(10),  min: addYears(5),   fmt: d => fmt(d, 'Y')  };
-}
-
-function fmt(d, pat) {
-  if (pat === 'Y')  return String(d.getFullYear());
-  if (pat === 'My') return d.toLocaleString('en-US', { month: 'short' }) + " '" + String(d.getFullYear()).slice(2);
-  if (pat === 'Md') return d.toLocaleString('en-US', { month: 'short', day: 'numeric' });
-  return d.toLocaleDateString();
-}
-
-const addDays   = n => d => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
-const addMonths = n => d => { const r = new Date(d); r.setMonth(r.getMonth() + n); return r; };
-const addYears  = n => d => { const r = new Date(d); r.setFullYear(r.getFullYear() + n); return r; };
-
-function cleanStart(d, addFn) {
-  const ref = new Date(2000, 0, 1);
-  const ms  = addFn(ref) - ref;
-  const r   = new Date(d);
-  r.setHours(0, 0, 0, 0);
-  if (ms >= 365 * 86400000 * 8) {
-    const n = Math.round(ms / (365 * 86400000));
-    r.setFullYear(Math.ceil(r.getFullYear() / n) * n, 0, 1);
-  } else if (ms >= 365 * 86400000 * 3) {
-    r.setFullYear(Math.ceil(r.getFullYear() / 5) * 5, 0, 1);
-  } else if (ms >= 365 * 86400000) {
-    r.setMonth(0, 1);
-    if (r <= d) r.setFullYear(r.getFullYear() + 1);
-  } else if (ms >= 86 * 86400000) {
-    r.setDate(1);
-    while (r <= d) r.setMonth(r.getMonth() + 3);
-  } else if (ms >= 27 * 86400000) {
-    r.setDate(1);
-    if (r <= d) r.setMonth(r.getMonth() + 1);
-  } else if (ms >= 6 * 86400000) {
-    r.setDate(r.getDate() - r.getDay());
-    if (r <= d) r.setDate(r.getDate() + 7);
-  } else {
-    if (r <= d) r.setDate(r.getDate() + 1);
-  }
-  return r;
-}
-
-function generateTicks(addFn, start, end) {
-  const ticks = [];
-  let d = cleanStart(start, addFn);
-  let safety = 0;
-  while (d <= end && safety++ < 800) {
-    ticks.push(new Date(d));
-    d = addFn(d);
-  }
-  if (safety >= 800) console.warn('generateTicks: safety limit hit — tick loop may be broken');
-  return ticks;
-}
-
-const TICK_W   = 2; // width of each month tick
+// ── Time axis ─────────────────────────────────────────────────────────────
+const TICK_W   = 2; // width of each tick
 const TICK_GAP = 2; // minimum empty space between two ticks
 function tickMonthStep(pxPerShortMonth) {
   const need = TICK_W + TICK_GAP;
@@ -198,8 +106,7 @@ function tickMonthStep(pxPerShortMonth) {
   return 12;
 }
 
-// ── Month axis (top or bottom) ────────────────────────────────────────────
-// fromBottom=false → ticks hang down from top edge; fromBottom=true → ticks rise from bottom edge
+// fromBottom=false → top axis, ticks stand on its lower edge; fromBottom=true → bottom axis, ticks hang from its upper edge
 function drawMonthAxis(svgEl, W, axisH, fromBottom, cpId) {
   const endTs = axisEndTs();
   const end   = new Date(new Date(endTs).getFullYear() - 1, 11, 1);    // last tick: December of the extra year
@@ -223,43 +130,23 @@ function drawMonthAxis(svgEl, W, axisH, fromBottom, cpId) {
 
   while (d <= end) {
     const x      = tsToX(d.getTime());
-    const mo     = d.getMonth(); // 0=Jan … 6=Jul
+    const mo     = d.getMonth();
     const isJan   = mo === 0;
     const isJuly  = mo === 6;
     const isQuart = mo === 3 || mo === 9; // Apr / Oct
 
-    // Tick height: Jan=full, July=medium, Apr/Oct=25% above regular, other=short
     const tickLen = isJan ? 18 : isJuly ? 12 : isQuart ? 8 : 5;
-    const stroke  = COLORS.midGray;
-    const sw      = TICK_W;
     const drawTick = mo % tickStep === 0; // skipped when zoomed out too far to keep the 2px gap
 
     if (x >= LABEL_W - 1 && x <= W + 1) {
       const onDivider = Math.abs(x - LABEL_W) < 2; // tick would merge with the category | timeline divider; keep its label only
-      if (fromBottom) {
-        // ticks point upward from y=0
-        if (!onDivider && drawTick) g.appendChild(mk('line', { x1: x, y1: 0, x2: x, y2: tickLen, stroke, 'stroke-width': sw }));
-        if (isJan && d.getFullYear() % yearStep === 0) {
-          g.appendChild(svgTxt(x + 3, tickLen + 11, String(d.getFullYear()), {
-            fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '600'
-          }));
-        } else if (monthFmt) {
-          g.appendChild(svgTxt(x + 3, tickLen + 11, d.toLocaleString('en-US', { month: monthFmt }), {
-            fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '500'
-          }));
-        }
-      } else {
-        // ticks point downward from y=axisH
-        if (!onDivider && drawTick) g.appendChild(mk('line', { x1: x, y1: axisH - tickLen, x2: x, y2: axisH, stroke, 'stroke-width': sw }));
-        if (isJan && d.getFullYear() % yearStep === 0) {
-          g.appendChild(svgTxt(x + 3, axisH - tickLen - 4, String(d.getFullYear()), {
-            fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '600'
-          }));
-        } else if (monthFmt) {
-          g.appendChild(svgTxt(x + 3, axisH - tickLen - 4, d.toLocaleString('en-US', { month: monthFmt }), {
-            fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '500'
-          }));
-        }
+      const tickY = fromBottom ? 0 : axisH - tickLen;
+      const textY = fromBottom ? tickLen + 11 : axisH - tickLen - 4;
+      if (!onDivider && drawTick) g.appendChild(mk('line', { x1: x, y1: tickY, x2: x, y2: tickY + tickLen, stroke: COLORS.midGray, 'stroke-width': TICK_W }));
+      if (isJan && d.getFullYear() % yearStep === 0) {
+        g.appendChild(svgTxt(x + 3, textY, String(d.getFullYear()), { fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '600' }));
+      } else if (monthFmt) {
+        g.appendChild(svgTxt(x + 3, textY, d.toLocaleString('en-US', { month: monthFmt }), { fill: COLORS.darkGray, 'font-size': 10, 'font-weight': '500' }));
       }
     }
     d.setMonth(d.getMonth() + 1);
@@ -296,7 +183,7 @@ function drawEventBar(evG, ev, barTop, color, W, rowEvs) {
         fill: inkClr, 'font-size': 11, 'font-weight': '500'
       });
       g.appendChild(textEl);
-      const textW = label.length * 7; // O7: heuristic matches truncation estimate (no layout flush)
+      const textW = label.length * 7; // estimate: 7px per letter
       g.appendChild(mk('line', {
         x1: lx, y1: textY + 2, x2: lx + textW, y2: textY + 2,
         stroke: inkClr, 'stroke-width': 2,
@@ -322,7 +209,7 @@ function drawEventBar(evG, ev, barTop, color, W, rowEvs) {
           fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '500'
         });
         g.appendChild(textEl);
-        const textW = label.length * 7; // O7: heuristic matches truncation estimate (no layout flush)
+        const textW = label.length * 7; // estimate: 7px per letter
         g.appendChild(mk('line', {
           x1: lx, y1: textY + 2, x2: lx + textW, y2: textY + 2,
           stroke: color, 'stroke-width': 2,
@@ -331,8 +218,6 @@ function drawEventBar(evG, ev, barTop, color, W, rowEvs) {
       }
     }
   }
-
-  // O6: hover opacity handled by CSS (.event-bar-g:hover > rect); interactions delegated to evG in redraw()
 }
 
 // ── Event visibility ──────────────────────────────────────────────────────
@@ -360,27 +245,16 @@ function redraw() {
   if (!events.length) return;
   LABEL_W = computeLabelW();
 
-  const isThemes  = VIEW_MODE === 'themes' && hasEnrichedData;
-  const W         = wrap.clientWidth;
+  const W = wrap.clientWidth;
 
   if (_visEvsDirty) { _visEvsCache = events.filter(isEventVisible); _visEvsDirty = false; }
-  const visGroups = visibleGroups(_visEvsCache);
-  const visThemes = themeRows.filter(t => themeVis.has(t));
-  const visRows   = isThemes ? visThemes : visGroups;
-  const rowH      = isThemes ? (r => themeRowH[r]) : (r => rowHeights[r] || ROW_H);
+  const visEvs    = _visEvsCache;
+  const visGroups = visibleGroups(visEvs);
+  const rowH = g => rowHeights[g] || ROW_H;
 
-  // Compute cumulative Y for active row set
-  if (isThemes) {
-    themeY = {}; let curY = 0;
-    for (const t of visThemes) { themeY[t] = curY; curY += themeRowH[t] || ROW_H; }
-  } else {
-    groupY = {}; let curY = 0;
-    for (const g of visGroups) { groupY[g] = curY; curY += rowHeights[g] || ROW_H; }
-  }
-  const contentH = isThemes
-    ? visThemes.reduce((s, t) => s + (themeRowH[t] || ROW_H), 0)
-    : visGroups.reduce((s, g) => s + (rowHeights[g] || ROW_H), 0);
-  const H = contentH;
+  groupY = {};
+  let H = 0;
+  for (const g of visGroups) { groupY[g] = H; H += rowH(g); }
 
   tlSvg.setAttribute('width',  W);
   tlSvg.setAttribute('height', H);
@@ -392,10 +266,8 @@ function redraw() {
   hdrSvg.setAttribute('width', W);
   hdrSvg.setAttribute('height', HDR_H);
   hdrSvg.innerHTML = '';
-  hdrSvg.appendChild(mk('rect', { x: 0, y: 0, width: W, height: HDR_H, fill: COLORS.lightGray }));
-  hdrSvg.appendChild(mk('rect', { x: 0, y: 0, width: LABEL_W, height: HDR_H, fill: COLORS.lightGray }));
-  hdrSvg.appendChild(svgTxt(12, HDR_H / 2 + 4, isThemes ? 'THEME' : 'CATEGORY', {
-    fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '800' // same as the menu's filter titles (.accordion-header)
+  hdrSvg.appendChild(svgTxt(12, HDR_H / 2 + 4, 'CATEGORY', {
+    fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '800' // same as the menu's filter titles
   }));
   drawMonthAxis(hdrSvg, W, HDR_H, false, 'cpHdr');
   // Category | timeline divider: a 0.5px strip right of LABEL_W, i.e. exactly the visible part of the
@@ -412,65 +284,27 @@ function redraw() {
   // ── Background ────────────────────────────────────────────────────────
   tlSvg.appendChild(mk('rect', { x: 0, y: 0, width: W, height: H, fill: COLORS.lightGray }));
 
-  // ── Tick lines + row backgrounds (clipped) ───────────────────────────
-  // Tick config changes at 6 discrete scale thresholds; cache until threshold or data changes.
-  const { maj: majAdd, min: minAdd } = getTickConfig();
-  const tickKey = `${Math.round(scale * 1e9)}|${minTs}|${maxTs}`;
-  if (tickKey !== _tickCacheKey) {
-    _tickCacheKey = tickKey;
-    _tickCache = {
-      majDates: generateTicks(majAdd, new Date(minTs), new Date(maxTs)),
-      minDates: generateTicks(minAdd, new Date(minTs), new Date(maxTs)),
-    };
-  }
-  const { majDates, minDates } = _tickCache;
-
   const gridG = mk('g', { 'clip-path': 'url(#cpE)' });
 
-  // Row backgrounds
-  visRows.forEach((r, i) => {
-    const y  = isThemes ? themeY[r] : groupY[r];
-    const rh = rowH(r);
-    gridG.appendChild(mk('rect', {
-      x: LABEL_W, y, width: W - LABEL_W, height: rh,
-      fill: COLORS.lightGray
-    }));
-  });
-
-  // Minor grid lines
-  for (const d of minDates) {
-    const x = tsToX(d.getTime());
-    if (x < LABEL_W || x > W) continue;
-    gridG.appendChild(mk('line', { x1: x, y1: 0, x2: x, y2: H, stroke: COLORS.lightGray, 'stroke-width': 1 }));
-  }
-  // Major grid lines
-  for (const d of majDates) {
-    const x = tsToX(d.getTime());
-    if (x < LABEL_W || x > W) continue;
-    gridG.appendChild(mk('line', { x1: x, y1: 0, x2: x, y2: H, stroke: COLORS.lightGray, 'stroke-width': 1 }));
-  }
-  // Row dividers — continue the label column's category separators across the event area
-  // (drawn after the grid lines so the vertical lines don't break them up)
-  visRows.forEach(r => {
-    const yb = (isThemes ? themeY[r] : groupY[r]) + rowH(r);
-    // Drawn as a 0.25px strip just above the boundary: that is exactly the visible part of the label
+  // Row dividers, continuing the ones in the category column
+  visGroups.forEach(g => {
+    // Drawn as a 0.25px strip just above the boundary: that is exactly the visible part of the category
     // column's 0.5px line (the next row's background covers its lower half), so both look identical
-    gridG.appendChild(mk('rect', { x: LABEL_W, y: yb - 0.25, width: W - LABEL_W, height: 0.25, fill: COLORS.midGray }));
+    gridG.appendChild(mk('rect', { x: LABEL_W, y: groupY[g] + rowH(g) - 0.25, width: W - LABEL_W, height: 0.25, fill: COLORS.midGray }));
   });
   tlSvg.appendChild(gridG);
 
-
   crosshairSvgH = H;
-  crosshairG    = null; // re-created on every mousemove, inserted before evG
+  crosshairG    = null; // re-created on every mousemove
 
-  // ── Today marker (clipped to event area; drawn before events so it sits underneath them) ─────────────────────────────
+  // ── Today marker (underneath the events) ──────────────────────────────
   const todayX = tsToX(Date.now());
   if (todayX >= LABEL_W && todayX <= W) {
     const todayG = mk('g', { 'clip-path': 'url(#cpE)' });
     // Vertical line
     todayG.appendChild(mk('line', {
       x1: todayX, y1: 0, x2: todayX, y2: H,
-      stroke: COLORS.midGray, 'stroke-width': 2, 'stroke-dasharray': '4 3' /* today: dotted, 2px, medium grey */
+      stroke: COLORS.midGray, 'stroke-width': 2, 'stroke-dasharray': '4 3'
     }));
     // Triangle at top (pointing down into timeline)
     const ta = 6;
@@ -487,14 +321,11 @@ function redraw() {
   }
 
   // ── Events (clipped) ──────────────────────────────────────────────────
-  // Recompute only when filter state changed; pure pan/zoom reuses the cached array.
-  if (_visEvsDirty) { _visEvsCache = events.filter(isEventVisible); _visEvsDirty = false; }
-  const visEvs = _visEvsCache;
-  const evG    = mk('g', { 'clip-path': 'url(#cpE)' });
+  const evG = mk('g', { 'clip-path': 'url(#cpE)' });
   tlSvg.appendChild(evG);
   evGRef = evG;
 
-  // O6: delegated interaction handlers — 3 listeners total regardless of event count
+  // One set of listeners for all events
   evG.addEventListener('click', e => {
     const g = e.target.closest('.event-bar-g');
     if (!g) return;
@@ -516,48 +347,28 @@ function redraw() {
     hideTooltip();
   });
 
-  if (!isThemes) {
-    // ── Sections mode ────────────────────────────────────────────────────
-    for (const ev of visEvs) {
-      if (groupY[ev.group] === undefined) continue;
-      const rY     = groupY[ev.group];
-      const barTop = rY + LANE_PAD + (ev.lane || 0) * LANE_H;
-      drawEventBar(evG, ev, barTop, groupColor[ev.group], W, visEvs);
-    }
-  } else {
-    // ── Themes mode ──────────────────────────────────────────────────────
-    for (const theme of visThemes) {
-      const tRowEvs = events.filter(e => e.themes.includes(theme));
-      for (const ev of tRowEvs) {
-        const rY     = themeY[theme];
-        const lane   = themeLanes[theme]?.[ev.id] ?? 0;
-        const barTop = rY + LANE_PAD + lane * LANE_H;
-        drawEventBar(evG, ev, barTop, themeColor[theme], W, tRowEvs);
-      }
-    }
+  for (const ev of visEvs) {
+    const barTop = groupY[ev.group] + LANE_PAD + (ev.lane || 0) * LANE_H;
+    drawEventBar(evG, ev, barTop, groupColor[ev.group], W, visEvs);
   }
 
   // ── Label column (always on top) ──────────────────────────────────────
   const lblG = mk('g');
   lblG.appendChild(mk('rect', { x: 0, y: 0, width: LABEL_W, height: H, fill: COLORS.lightGray }));
   lblG.appendChild(mk('line', { x1: LABEL_W, y1: 0, x2: LABEL_W, y2: H, stroke: COLORS.midGray, 'stroke-width': 1 }));
-  // row label column
-  visRows.forEach((r, i) => {
-    const y  = isThemes ? themeY[r] : groupY[r];
-    const rh = rowH(r);
+  visGroups.forEach(g => {
+    const y  = groupY[g];
+    const rh = rowH(g);
     lblG.appendChild(mk('rect', {
       x: 0, y, width: LABEL_W, height: rh,
       fill: COLORS.lightGray
     }));
     lblG.appendChild(mk('line', { x1: 0, y1: y + rh, x2: LABEL_W, y2: y + rh, stroke: COLORS.midGray, 'stroke-width': 0.5 }));
-    lblG.appendChild(svgWrappedLabel(12, y + rh / 2, r, 17, { fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '600' })); // same as the menu's filter items (.filter-label)
+    lblG.appendChild(svgWrappedLabel(12, y + rh / 2, g, 17, { fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '600' })); // same as the menu's filter items
   });
   tlSvg.appendChild(lblG);
 
-  const visCount = isThemes
-    ? new Set(events.filter(e => e.themes.some(t => themeVis.has(t))).map(e => e.id)).size
-    : visEvs.length;
-  cntEl.textContent = `${visCount} of ${events.length} event${events.length !== 1 ? 's' : ''}`;
+  cntEl.textContent = `${visEvs.length} of ${events.length} event${events.length !== 1 ? 's' : ''}`;
 
   // ── Bottom axis ───────────────────────────────────────────────────────
   const btmSvg = document.getElementById('btm-svg');
@@ -566,5 +377,3 @@ function redraw() {
   drawMonthAxis(btmSvg, W, BTM_H, true, 'cpBtm');
   btmSvg.appendChild(mk('rect', { x: LABEL_W, y: 0, width: 0.5, height: BTM_H, fill: COLORS.midGray })); // divider (see header)
 }
-
-
