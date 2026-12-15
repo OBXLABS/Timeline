@@ -125,6 +125,12 @@ document.getElementById('btn-export').addEventListener('click', () => {
   exportModalBg.classList.add('open');
 });
 
+document.querySelectorAll('.year-box').forEach(box => {
+  const input = box.querySelector('input');
+  box.querySelector('.year-up')  .addEventListener('click', () => input.stepUp());
+  box.querySelector('.year-down').addEventListener('click', () => input.stepDown());
+});
+
 document.getElementById('export-cancel').addEventListener('click', () => {
   exportModalBg.classList.remove('open');
 });
