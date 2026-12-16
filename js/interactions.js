@@ -143,82 +143,18 @@ async function openDrawer(ev) {
   moreEl.innerHTML = ev.headlineUrl
     ? `<a href="${ev.headlineUrl}" target="_blank">${ev.headlineLinkLabel || 'More Info'}</a>`
     : '';
-  const teamEl = document.getElementById('d-team');
-  if (ev.teamMembers) {
-    // Parse segments into {role, names} objects
-    const parsed = ev.teamMembers.split(';').map(s => s.trim()).filter(Boolean).map(seg => {
-      const colon = seg.indexOf(':');
-      return colon === -1 ? { role: seg, names: '' } : { role: seg.slice(0, colon).trim(), names: seg.slice(colon + 1).trim() };
-    });
+  // Team Members column: "Role: Name, Name; Role: Name" → each role as typed, followed by its names
+  const teamLine = text => `<span class="d-team-name">${text}</span>`;
+  const splitBy  = (text, sep) => text.split(sep).map(s => s.trim()).filter(Boolean);
+  const teamHtml = splitBy(ev.teamMembers || '', ';').map(entry => {
+    const colon = entry.indexOf(':');
+    const lines = colon === -1 ? [entry] : [entry.slice(0, colon).trim(), ...splitBy(entry.slice(colon + 1), ',')];
+    return `<div class="d-team-group">${lines.filter(Boolean).map(teamLine).join('')}</div>`;
+  }).join('');
+  document.getElementById('d-team').innerHTML = teamHtml && `<h3>Research Team</h3>${teamHtml}`;
 
-    // Collect RA sub-levels
-    const RA_LEVELS = [
-      { key: 'RA-Undergraduate', label: 'Undergraduate' },
-      { key: 'RA-Masters',       label: 'Masters' },
-      { key: 'RA-PhD',           label: 'PhD' },
-    ];
-    const raMap = {};
-    RA_LEVELS.forEach(l => { raMap[l.key] = null; });
-    parsed.forEach(p => { if (raMap.hasOwnProperty(p.role)) raMap[p.role] = p.names; });
-    const hasRA = RA_LEVELS.some(l => raMap[l.key] !== null);
-    const raCount = RA_LEVELS.reduce((n, l) => raMap[l.key] !== null ? n + raMap[l.key].split(',').length : n, 0);
-
-    // Non-RA roles in display order
-    const NON_RA_ORDER = ['Staff', 'Co-investigator', 'Co-investigators', 'Primary Investigator'];
-    const nonRA = NON_RA_ORDER.map(r => parsed.find(p => p.role.toLowerCase() === r.toLowerCase())).filter(Boolean);
-    // Also catch any unrecognised roles
-    const knownRoles = new Set([...RA_LEVELS.map(l => l.key.toLowerCase()), ...NON_RA_ORDER.map(r => r.toLowerCase())]);
-    parsed.filter(p => !knownRoles.has(p.role.toLowerCase())).forEach(p => nonRA.push(p));
-
-    let html = '';
-
-    // Research Assistant block
-    if (hasRA) {
-      const raLabel = raCount > 1 ? 'Research Assistants' : 'Research Assistant';
-      html += `<div class="d-team-group"><span class="d-team-role">${raLabel}</span>`;
-      RA_LEVELS.forEach(l => {
-        if (raMap[l.key] === null) return;
-        const names = raMap[l.key].split(',').map(s => s.trim()).filter(Boolean);
-        const namesHtml = names.length === 2
-          ? `<span class="d-team-name">${names.join(' and ')}</span>`
-          : names.map(n => `<span class="d-team-name">${n}</span>`).join('');
-        html += `<div class="d-team-ra-level"><span class="d-team-sublabel">${l.label}</span>${namesHtml}</div>`;
-      });
-      html += `</div>`;
-    }
-
-    // Remaining roles
-    const ROLE_PLURAL = {
-      'co-investigator':   ['Co-investigator',  'Co-investigators'],
-      'co-investigators':  ['Co-investigator',  'Co-investigators'],
-      'primary investigator':  ['Primary Investigator', 'Primary Investigators'],
-      'primary investigators': ['Primary Investigator', 'Primary Investigators'],
-    };
-    nonRA.forEach(p => {
-      let namesHtml = '';
-      let names = [];
-      if (p.names) {
-        names = p.names.split(',').map(s => s.trim()).filter(Boolean);
-        namesHtml = '<br>' + (names.length === 2 ? names.join(' and ') : names.map(n => `<span class="d-team-name">${n}</span>`).join(''));
-      }
-      const pair = ROLE_PLURAL[p.role.toLowerCase()];
-      const label = pair ? (names.length > 1 ? pair[1] : pair[0]) : p.role;
-      html += `<div class="d-team-group"><span class="d-team-role">${label}</span>${namesHtml}</div>`;
-    });
-
-    teamEl.innerHTML = `<h3>Research Team</h3>${html}`;
-  } else {
-    teamEl.innerHTML = '';
-  }
-
-  const fundersEl = document.getElementById('d-funders');
-  if (ev.funders) {
-    const funders = ev.funders.split(';').map(s => s.trim()).filter(Boolean);
-    const fundersHtml = funders.map(f => `<span class="d-team-name">${f}</span>`).join('');
-    fundersEl.innerHTML = `<h3>Funders</h3>${fundersHtml}`;
-  } else {
-    fundersEl.innerHTML = '';
-  }
+  const fundersHtml = splitBy(ev.funders || '', ';').map(teamLine).join('');
+  document.getElementById('d-funders').innerHTML = fundersHtml && `<h3>Funders</h3>${fundersHtml}`;
 
   activeDrawerId = ev.id;
   drawer.classList.add('open');
@@ -291,7 +227,7 @@ function jumpToEvent(ev) {
   redraw();
   const rowTop = groupY[ev.group];
   if (rowTop !== undefined) {
-    wrap.scrollTop = rowTop - wrap.clientHeight / 2 + (rowHeights[ev.group] || ROW_H) / 2;
+    wrap.scrollTop = rowTop - wrap.clientHeight / 2 + rowHeights[ev.group] / 2;
   }
   openDrawer(ev);
 }

@@ -2,6 +2,7 @@
 // Overlapping events in a category are stacked in lanes
 function computeLanes() {
   rowHeights = {};
+  lanesTop   = {};
   for (const g of groups) {
     const gEvs = events.filter(e => e.group === g && isEventVisible(e)).sort((a, b) => a.startTs - b.startTs);
     const laneEnds = []; // effective end ts of last event placed in each lane
@@ -21,7 +22,10 @@ function computeLanes() {
         laneEnds.push(effEnd);
       }
     }
-    rowHeights[g] = Math.max(ROW_H, laneEnds.length * LANE_H + LANE_PAD * 2);
+    const lanesH  = laneEnds.length * LANE_H - LANE_GAP;
+    const labelH  = wrapLabel(g, LABEL_CHARS).length * LABEL_LINE_H; // a long name can need more room than the events
+    rowHeights[g] = Math.max(lanesH, labelH) + LANE_PAD * 2;
+    lanesTop[g]   = (rowHeights[g] - lanesH) / 2;
   }
 }
 
@@ -83,7 +87,7 @@ function wrapLabel(text, maxChars, maxLines = 3) {
 }
 
 // Render a vertically centred multi-line SVG text label using tspan elements
-function svgWrappedLabel(x, cy, text, maxChars, attrs = {}, lineH = 14) {
+function svgWrappedLabel(x, cy, text, maxChars, attrs = {}, lineH = LABEL_LINE_H) {
   const lines = wrapLabel(text, maxChars);
   const totalH = lines.length * lineH;
   const t = mk('text', { x, y: cy - totalH / 2 + lineH * 0.8, 'font-family': 'Mulish, system-ui, sans-serif', ...attrs });
@@ -240,7 +244,7 @@ function visibleGroups(visEvs) {
 }
 
 // ── Timeline parts (shared by the screen and the PDF export) ──────────────
-const rowH = g => rowHeights[g] || ROW_H;
+const rowH = g => rowHeights[g];
 
 // Give each category row its Y position; returns the total height
 function layoutRows(visGroups) {
@@ -254,16 +258,16 @@ function layoutRows(visGroups) {
 const columnDivider = h => mk('rect', { x: LABEL_W, y: 0, width: 0.5, height: h, fill: COLORS.midGray });
 
 function drawTopAxis(svgEl, W, startTs, endTs) {
-  svgEl.appendChild(svgTxt(12, HDR_H / 2 + 4, 'CATEGORY', {
+  svgEl.appendChild(svgTxt(12, AXIS_H / 2 + 4, 'CATEGORY', {
     fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '800' // same as the menu's filter titles
   }));
-  drawMonthAxis(svgEl, W, HDR_H, false, 'cpHdr', startTs, endTs);
-  svgEl.appendChild(columnDivider(HDR_H));
+  drawMonthAxis(svgEl, W, AXIS_H, false, 'cpHdr', startTs, endTs);
+  svgEl.appendChild(columnDivider(AXIS_H));
 }
 
 function drawBottomAxis(svgEl, W, startTs, endTs) {
-  drawMonthAxis(svgEl, W, BTM_H, true, 'cpBtm', startTs, endTs);
-  svgEl.appendChild(columnDivider(BTM_H));
+  drawMonthAxis(svgEl, W, AXIS_H, true, 'cpBtm', startTs, endTs);
+  svgEl.appendChild(columnDivider(AXIS_H));
 }
 
 // Rows, today marker, events and category column. Returns the group that holds the events.
@@ -309,7 +313,7 @@ function drawRows(svgEl, W, H, visGroups, visEvs) {
   const evG = mk('g', { 'clip-path': 'url(#cpE)' });
   svgEl.appendChild(evG);
   for (const ev of visEvs) {
-    const barTop = groupY[ev.group] + LANE_PAD + (ev.lane || 0) * LANE_H;
+    const barTop = groupY[ev.group] + lanesTop[ev.group] + (ev.lane || 0) * LANE_H;
     drawEventBar(evG, ev, barTop, groupColor[ev.group], W, visEvs);
   }
 
@@ -319,7 +323,7 @@ function drawRows(svgEl, W, H, visGroups, visEvs) {
   lblG.appendChild(columnDivider(H));
   visGroups.forEach(g => {
     lblG.appendChild(rowDivider(g, 0, LABEL_W));
-    lblG.appendChild(svgWrappedLabel(12, groupY[g] + rowH(g) / 2, g, 17, { fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '600' })); // same as the menu's filter items
+    lblG.appendChild(svgWrappedLabel(12, groupY[g] + rowH(g) / 2, g, LABEL_CHARS, { fill: COLORS.darkGray, 'font-size': 11, 'font-weight': '600' })); // same as the menu's filter items
   });
   svgEl.appendChild(lblG);
 
@@ -331,6 +335,7 @@ function redraw() {
   if (!events.length) return;
   LABEL_W = computeLabelW();
   const W = wrap.clientWidth;
+  AXIS_H  = document.getElementById('tl-header').clientHeight;
 
   if (_visEvsDirty) { _visEvsCache = events.filter(isEventVisible); _visEvsDirty = false; }
   const visEvs    = _visEvsCache;
@@ -339,12 +344,13 @@ function redraw() {
   cntEl.textContent = `${visEvs.length} of ${events.length} event${events.length !== 1 ? 's' : ''}`;
 
   hdrSvg.setAttribute('width', W);
-  hdrSvg.setAttribute('height', HDR_H);
+  hdrSvg.setAttribute('height', AXIS_H);
   hdrSvg.innerHTML = '';
   drawTopAxis(hdrSvg, W);
 
   const btmSvg = document.getElementById('btm-svg');
   btmSvg.setAttribute('width', W);
+  btmSvg.setAttribute('height', AXIS_H);
   btmSvg.innerHTML = '';
   drawBottomAxis(btmSvg, W);
 

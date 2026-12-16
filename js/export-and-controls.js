@@ -27,7 +27,7 @@ wrap.addEventListener('mousemove', e => {
   const lw     = crosshairLabel.offsetWidth;
   const labelX = (e.clientX + 8 + lw > rect.right) ? e.clientX - lw - 8 : e.clientX + 8;
   crosshairLabel.style.left = labelX + 'px';
-  crosshairLabel.style.top  = (rect.top + 12) + 'px'; // same 12px as below the menu's List button
+  crosshairLabel.style.top  = (rect.top + AXIS_H - 47) + 'px'; // just above the year labels
 });
 wrap.addEventListener('mouseleave', hideCrosshair);
 
@@ -181,8 +181,9 @@ function buildExportSVG(y1, y2) {
   const part    = y => svg.appendChild(mk('g', { transform: `translate(0 ${y})` }));
   const line    = y => svg.appendChild(mk('rect', { x: 0, y, width: W, height: 1, fill: COLORS.midGray }));
 
-  const screen = { LABEL_W, scale, panX, searchQuery };
+  const screen = { LABEL_W, AXIS_H, scale, panX, searchQuery };
   LABEL_W     = 150;
+  AXIS_H      = 59;
   scale       = (W - LABEL_W) / (endTs - startTs);
   panX        = -(startTs - minTs) * scale;
   searchQuery = ''; // don't fade the events that don't match the search
@@ -190,14 +191,14 @@ function buildExportSVG(y1, y2) {
   // Logo followed by TIMELINE, in a bar as high as the time axis
   const logo   = document.getElementById('sidebar-logo');
   const logoH  = 30, logoW = logoH * logo.naturalWidth / logo.naturalHeight;
-  const titleH = HDR_H;
+  const titleH = AXIS_H;
   const logoY  = (titleH - logoH) / 2;
 
   const visEvs    = events.filter(isEventVisible);
   const visGroups = visibleGroups(visEvs);
   const H         = layoutRows(visGroups);
-  const rowsY     = titleH + 1 + HDR_H + 1;
-  const totalH    = rowsY + H + 1 + BTM_H + 1;
+  const rowsY     = titleH + 1 + AXIS_H + 1;
+  const totalH    = rowsY + H + 1 + AXIS_H + 1;
 
   svg.setAttribute('viewBox', `0 0 ${W} ${totalH}`);
   svg.appendChild(mk('rect', { x: 0, y: 0, width: W, height: totalH, fill: COLORS.lightGray }));
@@ -213,6 +214,6 @@ function buildExportSVG(y1, y2) {
   drawBottomAxis(part(rowsY + H + 1), W, startTs, endTs);
   line(totalH - 1);
 
-  ({ LABEL_W, scale, panX, searchQuery } = screen);
+  ({ LABEL_W, AXIS_H, scale, panX, searchQuery } = screen);
   return new XMLSerializer().serializeToString(svg);
 }
