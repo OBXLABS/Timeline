@@ -13,6 +13,8 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-tap-highlight-color: transparent; } /* no grey flash from the phone/tablet browser: the :active styles show the tap */
+/* Each button has the same effect when pressed (:active, any device) and when hovered (only with a mouse: on touch screens a hover would stay stuck after a tap) */
 button, input, select, textarea { font-family: inherit; }
 button, .tb-btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; line-height: 1; font-weight: 700; }
 body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: var(--color-light-gray); color: var(--color-text); display: flex; height: 100vh; overflow: hidden; }
@@ -31,7 +33,8 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 #sidebar-controls { display: flex; flex-wrap: wrap; gap: 10px 6px; padding: 10px 12px; border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
 #sidebar-controls .sb-btn { flex: 1; }
 #btn-return-abtec { display: flex; text-decoration: none; padding-top: 0; padding-bottom: 0; }
-#sidebar #btn-return-abtec:hover, #sidebar #btn-return-abtec:active, #sidebar #btn-return-abtec:focus-visible { background: var(--color-brand-red); border-color: var(--color-brand-red); color: var(--color-light-gray); outline: none; }
+#sidebar #btn-return-abtec:active, #sidebar #btn-return-abtec:focus-visible { background: var(--color-brand-red); border-color: var(--color-brand-red); color: var(--color-light-gray); outline: none; }
+@media (hover: hover) { #sidebar #btn-return-abtec:hover { background: var(--color-brand-red); border-color: var(--color-brand-red); color: var(--color-light-gray); outline: none; } }
 #sidebar-return .tb-btn, #sidebar-controls .tb-btn { height: 25px; font-size: 12px; }
 #btn-zoomin, #btn-zoomout { width: 25px; flex: 0 0 auto; padding: 0; } /* circles */
 #view-hint { width: 100%; font-size: 10px; font-weight: 600; text-align: center; }
@@ -41,7 +44,8 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 #sidebar-file-section { flex-shrink: 0; padding: 12px; background: #F79520; border-radius: 20px 20px 0 0; }
 #sidebar-file-section .sb-btn { height: 25px; font-size: 12px; padding-top: 0; padding-bottom: 0; }
 #sidebar-file-section .tb-btn { border-color: var(--color-light-gray); }
-#sidebar-file-section .tb-btn:hover, #sidebar-file-section .tb-btn:active { border-color: var(--color-border); }
+#sidebar-file-section .tb-btn:active { border-color: var(--color-border); }
+@media (hover: hover) { #sidebar-file-section .tb-btn:hover { border-color: var(--color-border); } }
 .sf-section-label {
   font-size: 14px; font-weight: 700;
   color: var(--color-light-gray); margin-bottom: 10px; user-select: none;
@@ -60,7 +64,8 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 .search-sep { color: var(--color-border); }
 .search-mode-btn, .search-nav-btn { background: none; border: none; padding: 0; font-size: 10px; font-weight: 600; color: var(--color-border); cursor: pointer; }
 #search-prev, #search-next { font-size: 9px; }
-.search-mode-btn:hover, .search-mode-btn.active, .search-nav-btn:hover:not(:disabled) { color: var(--color-text); }
+.search-mode-btn:active, .search-mode-btn.active, .search-nav-btn:active:not(:disabled) { color: var(--color-text); }
+@media (hover: hover) { .search-mode-btn:hover, .search-nav-btn:hover:not(:disabled) { color: var(--color-text); } }
 .search-nav-btn:disabled, #drawer-prev:disabled, #drawer-next:disabled { cursor: default; }
 #search-count { color: var(--color-border); white-space: nowrap; }
 #search-count:empty { display: none; } /* keeps ▶ on the right edge until there is a count */
@@ -109,14 +114,16 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 .accordion-body.collapsed { display: none; }
 .filter-all-none { margin-left: auto; display: flex; gap: 4px; flex-shrink: 0; }
 .filter-all-none button { height: 20px; font-size: 10px; padding: 0 6px; background: transparent; border: 1px solid var(--color-border); color: var(--color-text); border-radius: var(--radius-btn); cursor: pointer; line-height: 1.4; }
-.filter-all-none button:hover, .filter-all-none button.active { background: var(--color-border); } /* .active = every item ticked (All) / none ticked (None) */
+.filter-all-none button:active, .filter-all-none button.active { background: var(--color-border); } /* .active = every item ticked (All) / none ticked (None) */
+@media (hover: hover) { .filter-all-none button:hover { background: var(--color-border); } }
 .filter-all-none button:first-child { width: 35px; }
 .filter-all-none button:last-child { width: 48px; }
 
 /* ── Main ── */
 #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
 .tb-btn { background: var(--color-light-gray); border: 1px solid var(--color-border); color: var(--color-text); padding: 4px 10px; border-radius: var(--radius-btn); cursor: pointer; font-size: 13px; }
-.tb-btn:hover { background: var(--color-border); }
+.tb-btn:active { background: var(--color-border); }
+@media (hover: hover) { .tb-btn:hover { background: var(--color-border); } }
 
 /* ── Timeline Canvas Area ── */
 #tl-wrap { flex: 1; position: relative; overflow-y: auto; overflow-x: hidden; cursor: grab; background: var(--color-light-gray); touch-action: pan-y; }
@@ -145,11 +152,13 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 #drawer-nav { display: flex; align-items: center; gap: 10px; flex: 1; }
 /* ◀ ▶ — same as the menu's search arrows */
 #drawer-prev, #drawer-next { background: none; border: none; padding: 0; font-size: 9px; font-weight: 600; color: var(--color-border); cursor: pointer; }
-#drawer-prev:hover:not(:disabled), #drawer-next:hover:not(:disabled) { color: var(--color-text); }
+#drawer-prev:active:not(:disabled), #drawer-next:active:not(:disabled) { color: var(--color-text); }
+@media (hover: hover) { #drawer-prev:hover:not(:disabled), #drawer-next:hover:not(:disabled) { color: var(--color-text); } }
 /* All / Category — same as the menu's All / None buttons */
 #nav-scope-toggle { display: flex; gap: 4px; }
 .scope-btn { height: 20px; font-size: 10px; padding: 0 10px; background: transparent; border: 1px solid var(--color-border); color: var(--color-text); border-radius: var(--radius-btn); cursor: pointer; line-height: 1.4; }
-.scope-btn:hover, .scope-btn.active { background: var(--color-border); }
+.scope-btn:active, .scope-btn.active { background: var(--color-border); }
+@media (hover: hover) { .scope-btn:hover { background: var(--color-border); } }
 #drawer-x { background: none; border: none; padding: 5px; margin: -5px; font-size: 14px; color: var(--color-text); cursor: pointer; } /* the padding makes the click area bigger; the margin cancels it out */
 #drawer-body { flex: 1; overflow-y: auto; padding: 14px 20px 24px; }
 /* With a mouse: same thin scrollbar as the menu. Right: 15px + 5px scrollbar = 20px */
@@ -183,7 +192,8 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 .d-more { margin-top: 17px; }
 /* "More Info", and "View photo" when a Flickr photo can't load: same style as the menu's Fit / Today buttons */
 .d-more a, .d-photo-link { display: inline-block; height: 25px; min-width: calc((var(--menu-width) - 92px) / 2); /* width of Fit / Today */ max-width: 100%; padding: 0 14px; text-align: center; line-height: 22px; font-size: 12px; font-weight: 700; color: var(--color-text); text-decoration: none; background: var(--color-light-gray); border: 1px solid var(--color-border); border-radius: var(--radius-btn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.d-more a:hover, .d-photo-link:hover { background: var(--color-border); }
+.d-more a:active, .d-photo-link:active { background: var(--color-border); }
+@media (hover: hover) { .d-more a:hover, .d-photo-link:hover { background: var(--color-border); } }
 .d-team, .d-funders { margin-top: 17px; font-size: 14px; font-weight: 500; }
 .d-team h3, .d-funders h3 { font-size: 14px; font-weight: 700; margin: 0 0 4px; }
 .d-team-group { margin-bottom: 10px; }
@@ -216,10 +226,12 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 .year-up, .year-down { position: absolute; right: 8px; width: 18px; height: 50%; background: none; border: none; font-size: 7px; color: var(--color-border); cursor: pointer; }
 .year-up { top: 0; padding-top: 3px; }
 .year-down { bottom: 0; padding-bottom: 3px; }
-.year-up:hover, .year-down:hover { color: var(--color-text); }
+.year-up:active, .year-down:active { color: var(--color-text); }
+@media (hover: hover) { .year-up:hover, .year-down:hover { color: var(--color-text); } }
 .export-btns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 20px; }
 .export-btns .tb-btn { height: 25px; padding: 0 14px; font-size: 12px; }
-#export-go:hover, #export-go:active, #export-go:focus-visible { background: var(--color-brand-red); border-color: var(--color-brand-red); color: var(--color-light-gray); outline: none; } /* like Return to AbTeC */
+#export-go:active, #export-go:focus-visible { background: var(--color-brand-red); border-color: var(--color-brand-red); color: var(--color-light-gray); outline: none; } /* like Return to AbTeC */
+@media (hover: hover) { #export-go:hover { background: var(--color-brand-red); border-color: var(--color-brand-red); color: var(--color-light-gray); outline: none; } }
 
 /* ── Date Box on the Hover Line ── */
 #crosshair-label {
@@ -231,7 +243,8 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
 #mobile-toolbar { display: none; align-items: center; gap: 6px; padding: 6px 10px; background: var(--color-light-gray); border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
 #ipad-title, #ipad-hint { display: none; }
 #btn-sidebar-toggle { font-size: 18px; background: none; border: none; color: var(--color-text); cursor: pointer; padding: 2px 8px; border-radius: var(--radius-btn); }
-#btn-sidebar-toggle:hover { background: var(--color-border); }
+#btn-sidebar-toggle:active { background: var(--color-border); }
+@media (hover: hover) { #btn-sidebar-toggle:hover { background: var(--color-border); } }
 #sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; }
 
 /* ══ iPad ══ touch screens from 768px wide (also a narrow computer window, 768–1024px) */
@@ -243,7 +256,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
   #sidebar-resizer { display: none; }
   /* Menu title: same size & spacing as the logo in the top bar */
   #sidebar-title { position: relative; flex-direction: row; align-items: baseline; gap: 8px; height: calc(50px + env(safe-area-inset-top, 0px)); padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 9px; font-size: 14px; line-height: 1; }
-  #sidebar-logo { width: auto; height: 30px; }
+  #sidebar-logo { width: 82px; height: 30px; flex: none; }
   #sidebar-x { display: block; position: absolute; right: 0; bottom: 0; width: 58px; height: 49px; padding: 0 18px 0 0; text-align: right; background: none; border: none; font-size: 14px; color: var(--color-text); cursor: pointer; } /* same ✕ as the event window; the box is its tap area */
   /* Zoom buttons & hint are in the top bar only */
   #sidebar-controls { display: none; }
@@ -256,7 +269,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
   /* Title: logo followed by TIMELINE, like the PDF export */
   #mobile-title { display: none; }
   #ipad-title { display: flex; align-items: baseline; gap: 8px; flex: 1; height: 30px; }
-  #ipad-title img { height: 30px; }
+  #ipad-title img { width: 82px; height: 30px; flex: none; }
   #ipad-title span { font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: 0.02em; color: var(--color-brand-red); }
   #ipad-hint { display: block; margin-right: 6px; font-size: 10px; font-weight: 600; text-align: right; }
   #main { padding-top: calc(50px + env(safe-area-inset-top, 0px)); }
@@ -269,12 +282,8 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
   #btn-sidebar-toggle { position: relative; width: 30px; height: 30px; margin-right: 8px; padding: 0; font-size: 0; border: 1px solid var(--color-border); }
   #btn-sidebar-toggle::before { content: ''; position: absolute; inset: 9px 8px; border: solid currentColor; border-width: 2px 0; background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat; }
   #btn-sidebar-toggle::after { content: ''; position: absolute; inset: -8px; } /* finger-sized tap area */
-  #mobile-toolbar .tb-btn:active { background: var(--color-border); color: var(--color-text); }
-  #btn-sidebar-toggle:active { background: var(--color-border); }
-  @media (hover: none) { #btn-sidebar-toggle:not(:active), #mobile-toolbar .tb-btn:not(:active) { background: var(--color-light-gray); } } /* don't stay grey after a tap */
   /* ── Sidebar Buttons ── */
   #sidebar .tb-btn { height: 30px; font-size: 14px; font-weight: 700; padding: 0 14px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-btn); }
-  #sidebar .tb-btn:active { background: var(--color-border); color: var(--color-text); }
   /* Event window's button row: as high as the top bar, so their lines meet */
   #drawer-header { height: calc(50px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 20px 0; }
   #drawer-prev, #drawer-next { padding: 18px 5px; margin: -18px -5px; } /* finger-sized tap areas that take no room */
@@ -293,8 +302,6 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
   .search-nav-btn { position: relative; min-width: 44px; height: 12px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-btn); }
   #search-prev, #search-next { font-size: 11px; font-weight: 600; }
   .search-mode-btn { position: relative; min-width: 44px; height: 12px; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
-  .search-nav-btn:active:not(:disabled) { color: var(--color-text); }
-  .search-mode-btn:active { color: var(--color-text); }
   .search-nav-btn::after, .search-mode-btn::after { content: ''; position: absolute; inset: -5px 0 -10px; } /* finger-sized tap area */
   /* ── Menu Spacing ── (as seen: search box 5 Abs/Rel 10 line 10 Filter 5 line 10 All/None 10 list 10 All/None 10 list 20 Export box; Export 10 List) */
   #search-input { margin-bottom: 4px; }
@@ -328,12 +335,9 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
   /* ── Toolbar Buttons ── */
   #mobile-toolbar .tb-btn { min-width: 44px; min-height: 44px; padding: 0 16px; font-size: 17px; border-radius: var(--radius-btn); display: flex; align-items: center; justify-content: center; }
   #btn-sidebar-toggle { min-width: 44px; min-height: 44px; font-size: 22px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-btn); }
-  #mobile-toolbar .tb-btn:active { background: var(--color-border); color: var(--color-text); }
-  #btn-sidebar-toggle:active { background: var(--color-border); }
   /* ── Sidebar Buttons ── */
   #sidebar .tb-btn { min-height: 44px; font-size: 15px; padding: 0 14px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-btn); }
   #btn-zoomin, #btn-zoomout { width: 44px; height: 44px; padding: 0; } /* circles at the bigger touch size */
-  #sidebar .tb-btn:active { background: var(--color-border); color: var(--color-text); }
   /* Event Panel Arrows & ✕ (same touch size as the menu's search arrows) */
   #drawer-prev, #drawer-next, #drawer-x { min-width: 44px; min-height: 44px; padding: 0; margin: 0; }
   .d-more a, .d-photo-link { height: 44px; line-height: 42px; padding: 0 14px; font-size: 15px; } /* same touch size as the menu's buttons */
@@ -346,9 +350,8 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
   /* ── Search Nav ── */
   .search-nav-btn { min-width: 44px; min-height: 44px; font-size: 9px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-btn); }
   .search-mode-btn { min-width: 44px; min-height: 44px; font-size: 14px; display: flex; align-items: center; justify-content: center; }
-  .search-nav-btn:active:not(:disabled) { color: var(--color-text); }
-  .search-mode-btn:active { color: var(--color-text); }
 }
 
 /* ── Hover Opacity ── */
-.event-bar-g:hover > rect { opacity: 1; }
+.event-bar-g:active > rect { opacity: 1; }
+@media (hover: hover) { .event-bar-g:hover > rect { opacity: 1; } }
