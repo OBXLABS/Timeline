@@ -243,7 +243,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
   #sidebar-resizer { display: none; }
   /* Menu title: same size & spacing as the logo in the top bar */
   #sidebar-title { position: relative; flex-direction: row; align-items: baseline; gap: 8px; height: calc(50px + env(safe-area-inset-top, 0px)); padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 9px; font-size: 14px; line-height: 1; }
-  #sidebar-logo { width: auto; height: 30px; }
+  #sidebar-logo { width: 82px; height: 30px; flex: none; }
   #sidebar-x { display: block; position: absolute; right: 0; bottom: 0; width: 58px; height: 49px; padding: 0 18px 0 0; text-align: right; background: none; border: none; font-size: 14px; color: var(--color-text); cursor: pointer; } /* same ✕ as the event window; the box is its tap area */
   /* Zoom buttons & hint are in the top bar only */
   #sidebar-controls { display: none; }
@@ -256,7 +256,7 @@ body { font-family: Mulish, system-ui, -apple-system, sans-serif; background: va
   /* Title: logo followed by TIMELINE, like the PDF export */
   #mobile-title { display: none; }
   #ipad-title { display: flex; align-items: baseline; gap: 8px; flex: 1; height: 30px; }
-  #ipad-title img { height: 30px; }
+  #ipad-title img { width: 82px; height: 30px; flex: none; }
   #ipad-title span { font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: 0.02em; color: var(--color-brand-red); }
   #ipad-hint { display: block; margin-right: 6px; font-size: 10px; font-weight: 600; text-align: right; }
   #main { padding-top: calc(50px + env(safe-area-inset-top, 0px)); }
