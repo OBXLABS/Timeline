@@ -15,6 +15,7 @@ document.getElementById('btn-sidebar-toggle').addEventListener('click', () => {
 });
 
 sidebarOverlay.addEventListener('click', closeMobileSidebar);
+document.getElementById('sidebar-x').addEventListener('click', closeMobileSidebar);
 
 document.getElementById('mob-zoomin') .addEventListener('click', doZoomIn);
 document.getElementById('mob-zoomout').addEventListener('click', doZoomOut);

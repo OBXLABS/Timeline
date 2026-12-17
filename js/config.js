@@ -5,13 +5,14 @@ function computeLabelW() {
   if (window.innerWidth < 768) return 110;
   return 150;
 }
-const HDR_H    = 59;    // top axis height (+ 1px border = 60px)
-const BTM_H    = 59;    // bottom axis height (+ 1px border = 60px)
+let AXIS_H     = 59;    // height of the top & bottom time axes without their 1px line; from --axis-h in styles.css (see redraw)
 let AXIS_START;         // Jan 1 of the earliest event's year; set in parse()
-const ROW_H    = 64;    // minimum row height
 const BAR_H    = 28;    // event bar height
-const LANE_H   = BAR_H + 8; // height per lane
-const LANE_PAD = 10;    // top/bottom padding within a row
+const LABEL_CHARS  = 17; // category names wrap after this many letters…
+const LABEL_LINE_H = 14; // …into lines this high
+const LANE_GAP = 8;     // between two lanes
+const LANE_H   = BAR_H + LANE_GAP;
+const LANE_PAD = 10;    // above the first & below the last lane of a row
 const NS       = 'http://www.w3.org/2000/svg';
 
 // Event colours, given to the categories in order
@@ -40,6 +41,7 @@ const hasFineMouse = () => window.matchMedia('(pointer: fine)').matches; // mous
 let minTs, maxTs;
 let laneMinEffMs = 86400000; // min effective event width used for lane stacking; set in parse()
 let rowHeights = {};   // group -> row height in px
+let lanesTop   = {};   // group -> space above its first lane
 let groupY     = {};   // group -> row's Y offset (updated each redraw)
 let scale      = 1e-8;   // pixels per millisecond
 let panX       = 0;
